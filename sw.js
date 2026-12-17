@@ -1,6 +1,6 @@
 // Service worker do OA Campo: guarda a casca do app (abertura, ícones) para abrir rápido e mostrar
 // o aviso de "sem internet". O app em si (Apps Script) sempre vem da rede.
-const VERSAO = 'oa-campo-v2';
+const VERSAO = 'oa-campo-v3';
 const CASCA = ['./', 'index.html', 'manifest.webmanifest', 'icones/icone-192.png', 'icones/icone-512.png',
                'icones/icone-maskable-512.png', 'icones/apple-touch-icon.png', 'icones/favicon-32.png'];
 

@@ -2,58 +2,538 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<style>
+  :root { --azul:#2a55b3; --azul2:#2a55b3; --preto:#111; --fundo:#f2f4f7; --borda:#d5dbe3; --texto:#1c2430; --cinza:#6b7685; --verde:#1f8a4c; --verm:#c0392b; --amar:#b7791f; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.4 -apple-system, system-ui, Roboto, "Segoe UI", sans-serif; background:var(--fundo); color:var(--texto); }
+  header { position:sticky; top:0; z-index:5; background:#fff; box-shadow:0 1px 0 var(--borda); }
+  header .marca { display:flex; align-items:center; gap:10px; padding:10px 14px 8px; max-width:560px; margin:0 auto; }
+  header .nome { font-family:Impact, "Arial Black", "Franklin Gothic Heavy", sans-serif; font-size:24px; line-height:1; letter-spacing:.01em; color:var(--preto); white-space:nowrap; }
+  header .nome span { color:var(--azul); }
+  header .lema { font-size:9.5px; font-weight:700; letter-spacing:.42em; color:var(--preto); margin-top:4px; white-space:nowrap; }
+  header .faixa { background:var(--azul); color:#fff; font-size:13px; font-weight:600; letter-spacing:.04em; text-align:center; padding:6px 12px; }
+  main { max-width:560px; margin:0 auto; padding:12px 12px 120px; }
+  .card { background:#fff; border:1px solid var(--borda); border-radius:12px; padding:14px; margin-bottom:12px; }
+  .card h2 { font-size:15px; margin:0 0 10px; color:var(--azul); text-transform:uppercase; letter-spacing:.03em; }
+  label.l { display:block; font-weight:600; margin:10px 0 6px; } label.l:first-of-type { margin-top:0; }
+  .req::after { content:" *"; color:var(--verm); }
+  input[type=text], input[type=date], input[type=password], textarea, select { width:100%; font:inherit; padding:11px 12px; border:1px solid var(--borda); border-radius:9px; background:#fff; }
+  textarea { min-height:84px; resize:vertical; }
+  .chips { display:flex; flex-wrap:wrap; gap:7px; }
+  .chip { border:1px solid var(--borda); background:#fff; border-radius:999px; padding:8px 13px; font:inherit; font-size:14.5px; color:var(--texto); }
+  .chip.on { background:var(--azul2); border-color:var(--azul2); color:#fff; }
+  .chip .fn { font-size:12px; opacity:.7; } .chip.on .fn { opacity:.85; }
+  .seg { display:grid; grid-template-columns:repeat(3,1fr); gap:7px; }
+  .seg .chip { border-radius:9px; text-align:center; padding:11px 6px; }
+  .dica { font-size:13.5px; color:var(--cinza); margin-top:6px; }
+  .aviso { font-size:13.5px; color:var(--amar); margin-top:6px; }
+  .fotobox { border:1px dashed var(--borda); border-radius:10px; padding:10px; margin-bottom:10px; }
+  .fotobox .tit { display:flex; justify-content:space-between; align-items:center; font-weight:700; }
+  .fotobox .tit span.n { font-weight:400; color:var(--cinza); font-size:13.5px; }
+  .thumbs { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+  .th { position:relative; width:86px; height:86px; border-radius:8px; overflow:hidden; background:#ddd; }
+  .th img { width:100%; height:100%; object-fit:cover; }
+  .th button { position:absolute; top:3px; right:3px; width:26px; height:26px; border-radius:50%; border:0; background:rgba(0,0,0,.6); color:#fff; font-size:15px; }
+  .th .st { position:absolute; left:0; right:0; bottom:0; font-size:11px; padding:2px 4px; color:#fff; background:rgba(0,0,0,.55); }
+  .th.erro { outline:3px solid var(--verm); } .th.erro .st { background:var(--verm); }
+  .th.ok .st { background:var(--verde); }
+  .addbtns { display:flex; gap:8px; margin-top:8px; }
+  .addbtns label { flex:1; text-align:center; border:1px solid var(--azul2); color:var(--azul2); border-radius:9px; padding:9px 6px; font-weight:600; font-size:14.5px; }
+  .addbtns input { display:none; }
+  .toggle { display:flex; align-items:center; gap:10px; font-weight:600; }
+  .toggle input { width:22px; height:22px; }
+  .sub { margin-top:10px; padding-top:4px; border-top:1px solid var(--fundo); }
+  .barra { position:fixed; left:0; right:0; bottom:0; background:#fff; border-top:1px solid var(--borda); padding:10px 12px calc(10px + env(safe-area-inset-bottom)); z-index:5; }
+  .barra .in { max-width:560px; margin:0 auto; }
+  .btn { width:100%; font:inherit; font-weight:700; font-size:17px; padding:14px; border:0; border-radius:11px; background:var(--azul); color:#fff; }
+  .btn.sec { background:#fff; color:var(--azul); border:1px solid var(--azul); margin-top:8px; }
+  .btn:disabled { opacity:.55; }
+  .msg { margin-top:8px; font-size:14.5px; } .msg.erro { color:var(--verm); } .msg.ok { color:var(--verde); }
+  .ok-tela { text-align:center; padding:30px 10px; }
+  .ok-tela .big { font-size:52px; color:var(--verde); }
+  .oculto { display:none !important; }
+  /* painel do gestor */
+  .kpis { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .kpi { background:#fff; border:1px solid var(--borda); border-radius:12px; padding:10px; text-align:center; }
+  .kpi b { display:block; font-size:24px; color:var(--azul); line-height:1.1; } .kpi.alerta b { color:var(--verm); }
+  .kpi span { font-size:12px; color:var(--cinza); }
+  .cli h2 { display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
+  .cli h2 small { font-size:12px; color:var(--cinza); text-transform:none; letter-spacing:0; font-weight:400; }
+  .linha { font-size:14.5px; margin:4px 0; }
+  .barst { display:flex; height:12px; border-radius:6px; overflow:hidden; background:var(--fundo); margin:8px 0 4px; }
+  .barst i { display:block; height:100%; }
+  .leg { display:flex; flex-wrap:wrap; gap:4px 12px; font-size:12px; color:var(--cinza); }
+  .leg i { display:inline-block; width:9px; height:9px; border-radius:2px; margin-right:4px; vertical-align:-1px; }
+  .dias { display:flex; align-items:flex-end; gap:3px; height:54px; margin:10px 0 2px; border-bottom:1px solid var(--borda); }
+  .dias div { flex:1; background:var(--azul); border-radius:3px 3px 0 0; min-height:3px; opacity:.85; }
+  .dias div.vazio { background:var(--borda); }
+  .dlab { display:flex; gap:3px; font-size:9.5px; color:var(--cinza); } .dlab span { flex:1; text-align:center; }
+  .sec { font-size:12.5px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; color:var(--cinza); margin:12px 0 4px; }
+  .item { border-left:3px solid var(--amar); padding:4px 0 4px 9px; margin:6px 0; font-size:14px; }
+  .item.alto { border-color:var(--verm); } .item.ok { border-color:var(--verde); }
+  .item .m { font-size:12.5px; color:var(--cinza); }
+  .tag { display:inline-block; font-size:11px; font-weight:700; padding:1px 7px; border-radius:999px; background:#fff3d6; color:var(--amar); margin-right:4px; }
+  .tag.v { background:#fde8e6; color:var(--verm); } .tag.c { background:var(--fundo); color:var(--cinza); }
+  .tag.ok { background:#e3f4e8; color:var(--verde); }
+  .pessoa { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:6px 0; border-bottom:1px solid var(--fundo); font-size:14px; }
+  .pessoa .m { font-size:12.5px; color:var(--cinza); } .pessoa .tag { white-space:nowrap; margin:0; }
+  .abas { display:flex; gap:6px; margin-bottom:12px; }
+  .abas button { flex:1; font:inherit; font-weight:700; font-size:14.5px; padding:10px 4px; border:1px solid var(--borda); border-radius:10px; background:#fff; color:var(--azul); }
+  .abas button.on { background:var(--azul); border-color:var(--azul); color:#fff; }
+  .badge { display:inline-block; min-width:20px; padding:0 6px; border-radius:999px; background:var(--verm); color:#fff; font-size:12px; line-height:20px; margin-left:4px; }
+  .badge:empty { display:none; }
+  .duv { border-left:4px solid var(--amar); }
+  .duv.resp { border-left-color:var(--verde); }
+  .duv .txt { font-size:14.5px; margin:6px 0 8px; }
+  .resposta { background:#eef7f1; border-radius:8px; padding:6px 9px; font-size:14px; margin:6px 0; }
+  .resposta .m { font-size:12px; color:var(--cinza); }
+  details summary { cursor:pointer; font-size:14px; color:var(--azul); margin-top:8px; }
+  details li { font-size:13.5px; margin:4px 0; }
+</style>
 <title>OA Campo – Oliveira Alpinismo</title>
 <meta name="theme-color" content="#2a55b3">
-<meta name="description" content="Lançamento diário de atividades da Oliveira Alpinismo.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="icones/favicon-32.png">
 <link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="OA Campo">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
-  html, body { margin:0; height:100%; background:#fff; overflow:hidden; font-family:-apple-system, system-ui, Roboto, "Segoe UI", sans-serif; }
-  /* o app (Apps Script) ocupa a tela toda, respeitando o entalhe e a barra de gestos */
-  #app { position:fixed; top:env(safe-area-inset-top); left:0; right:0; bottom:0; width:100%; height:calc(100% - env(safe-area-inset-top)); border:0; }
-  /* tela de abertura */
-  #abertura { position:fixed; inset:0; z-index:10; background:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; transition:opacity .35s; }
+  body { padding-top:env(safe-area-inset-top); }
+  #abertura { position:fixed; inset:0; z-index:99; background:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; transition:opacity .35s; }
   #abertura.some { opacity:0; pointer-events:none; }
   #abertura img { width:112px; height:112px; border-radius:26px; box-shadow:0 6px 24px rgba(42,85,179,.25); }
-  .nome { font-family:Impact, "Arial Black", sans-serif; font-size:30px; line-height:1; color:#111; letter-spacing:.01em; }
-  .nome span { color:#2a55b3; }
-  .lema { font-size:10.5px; font-weight:700; letter-spacing:.42em; color:#111; margin-top:-6px; }
-  .roda { width:28px; height:28px; border:3px solid #d5dbe3; border-top-color:#2a55b3; border-radius:50%; animation:gira .8s linear infinite; margin-top:18px; }
-  @keyframes gira { to { transform:rotate(360deg); } }
-  #aviso { display:none; text-align:center; color:#1c2430; font-size:15px; max-width:280px; margin-top:12px; }
-  #aviso button { margin-top:12px; font:inherit; font-weight:700; color:#fff; background:#2a55b3; border:0; border-radius:10px; padding:11px 22px; }
-  #abertura.offline .roda { display:none; } #abertura.offline #aviso { display:block; }
+  #abertura .n { font-family:Impact, "Arial Black", sans-serif; font-size:30px; color:#111; } #abertura .n span { color:#2a55b3; }
+  #abertura .l { font-size:10.5px; font-weight:700; letter-spacing:.42em; color:#111; margin-top:-6px; }
 </style>
 </head>
 <body>
-<div id="abertura">
-  <img src="icones/icone-512.png" alt="">
-  <div class="nome">OLIVEIRA <span>ALPINISMO</span></div>
-  <div class="lema">ENGENHARIA EM ALTURA</div>
-  <div class="roda"></div>
-  <div id="aviso">Sem internet. O app precisa de conexão para enviar os lançamentos.<br><button id="tentar">Tentar de novo</button></div>
-</div>
+<div id="abertura"><img src="icones/icone-512.png" alt=""><div class="n">OLIVEIRA <span>ALPINISMO</span></div><div class="l">ENGENHARIA EM ALTURA</div></div>
 <script>
-  // Endereço do app de campo (Apps Script). É o mesmo link de sempre; o acesso continua protegido pelo PIN.
-  const APP = 'https://script.google.com/macros/s/AKfycbxC0hDtuB6ab3o7_hLNShSHzx5ujzNKyJIp5CPwDsaBTaS3tmlaNZY5i1D90ksNULiKnw/exec';
-  // Abre o app direto (fora de moldura): dentro de moldura o Google pode mostrar
-  // "Não foi possível abrir o arquivo" no celular com mais de uma conta Google.
-  const ab = document.getElementById('abertura');
-  function abrir() {
-    if (!navigator.onLine) { ab.classList.add('offline'); return; }
-    ab.classList.remove('offline');
-    setTimeout(() => location.replace(APP), 700);
+window.OA_API = 'https://script.google.com/macros/s/AKfycbxC0hDtuB6ab3o7_hLNShSHzx5ujzNKyJIp5CPwDsaBTaS3tmlaNZY5i1D90ksNULiKnw/exec';
+setTimeout(() => document.getElementById('abertura').classList.add('some'), 900);
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+<header>
+  <div class="marca"><div><div class="nome">OLIVEIRA <span>ALPINISMO</span></div><div class="lema">ENGENHARIA EM ALTURA</div></div></div>
+  <div class="faixa" id="faixa">Lançamento diário de atividades</div>
+</header>
+<main id="app"><div class="card">Carregando…</div></main>
+<div class="barra oculto" id="barra"><div class="in"><button class="btn" id="enviar">Enviar lançamento</button><div class="msg" id="msg"></div></div></div>
+
+<script>
+// ---------- ligação com o Apps Script ----------
+function call(fn, ...args) {
+  if (!(window.google && google.script) && window.OA_API) // app instalado (pwa/): fala com o servidor sem login do Google
+    return fetch(window.OA_API, { method: 'POST', body: JSON.stringify({ rpc: fn, args }), credentials: 'omit', redirect: 'follow' })
+      .then(r => r.json()).then(r => { if (r.erro) throw new Error(r.erro); return r.ok; });
+  return new Promise((res, rej) => google.script.run.withSuccessHandler(res).withFailureHandler(e => rej(e && e.message ? e : new Error(String(e))))[fn](...args));
+}
+const LS = { get: k => localStorage.getItem('oa_' + k), set: (k, v) => localStorage.setItem('oa_' + k, v), del: k => localStorage.removeItem('oa_' + k) };
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
+const hoje = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
+
+let CFG = null;
+let PERM = []; // locais que o PIN deste celular libera
+let GESTOR = ''; // nome do gestor, se o PIN for de gestor de contrato
+let NOME = ''; // nome de quem tem PIN pessoal (gestor ou Graziella)
+let DUV = null, NDUV = ''; // dúvidas dos relatórios e quantas estão sem resposta
+let F; // estado do formulário
+function novoForm(manter) {
+  F = {
+    cliente: manter ? F.cliente : (LS.get('cliente') || ''), data: manter ? F.data : hoje(),
+    responsavel: LS.get('responsavel') || (NOME && !GESTOR ? NOME : ''), areas: [], outraArea: '', modulo: '', acesso: '', acessoAuto: true,
+    atividade: '', status: '', observacao: '',
+    fotos: { antes: [], durante: [], depois: [], atividade: [], problema: [] },
+    faltaFoto: false, motivoFalta: '',
+    temPedido: false, pedidoQuem: '', pedidoOque: '', pedidoStatus: '',
+    temProblema: false, problema: '', problemaRisco: '', problemaAcao: ''
+  };
+  if (!PERM.includes(F.cliente)) F.cliente = PERM.length === 1 ? PERM[0] : '';
+}
+
+// ---------- telas ----------
+function telaPin(erro) {
+  $('#barra').classList.add('oculto');
+  $('#app').innerHTML = `<div class="card"><h2>Entrar</h2>
+    <label class="l">PIN da equipe</label>
+    <input type="password" inputmode="numeric" id="pin" autocomplete="off" placeholder="4 números">
+    <div class="msg erro">${erro ? esc(erro) : ''}</div>
+    <button class="btn" style="margin-top:12px" id="entrar">Entrar</button>
+    <div class="dica">Peça o PIN ao escritório. Ele fica salvo neste celular.</div></div>`;
+  $('#entrar').onclick = async () => {
+    const pin = $('#pin').value.trim();
+    try { const r = await call('perfil', pin); PERM = r.locais; GESTOR = r.gestor; NOME = r.nome || ''; LS.set('pin', pin); novoForm(false); GESTOR ? telaPainel() : render(); carregarDuvidas(); } catch (e) { telaPin(e.message); }
+  };
+}
+
+function render() {
+  $('#msg').textContent = ''; $('#msg').className = 'msg';
+  const c = CFG.clientes[F.cliente];
+  const areaChips = c ? c.areas.map(([a]) => `<button class="chip ${F.areas.includes(a) ? 'on' : ''}" data-area="${esc(a)}">${esc(a.replace('{n}', 'nº'))}</button>`).join('') : '';
+  const fotoBox = (tipo, titulo, dica) => `<div class="fotobox" data-tipo="${tipo}">
+      <div class="tit">${titulo}<span class="n">${F.fotos[tipo].length} foto(s)</span></div>
+      ${dica ? `<div class="dica">${dica}</div>` : ''}
+      <div class="thumbs">${F.fotos[tipo].map((f, i) => `<div class="th ${f.erro ? 'erro' : f.id ? 'ok' : ''}"><img src="${f.url}"><button data-rm="${tipo}:${i}">×</button>${f.erro ? `<div class="st">${esc(f.erro)}</div>` : f.id ? '<div class="st">enviada</div>' : ''}</div>`).join('')}</div>
+      <div class="addbtns"><label>📷 Tirar foto<input type="file" accept="image/*" capture="environment" data-add="${tipo}"></label>
+      <label>🖼️ Galeria<input type="file" accept="image/*" multiple data-add="${tipo}"></label></div></div>`;
+  const abd = c && c.fotos === 'abd';
+  $('#app').innerHTML = `${abas('lancar')}${NOME ? `<div class="card" style="padding:10px 14px"><b>Olá, ${esc(NOME)}!</b> <span class="dica">Lance aqui as atividades do dia.</span></div>` : ''}
+  <div class="card"><h2>Onde e quando</h2>
+    <label class="l req">Cliente</label>
+    <div class="seg">${Object.entries(CFG.clientes).filter(([k]) => PERM.includes(k)).map(([k, v]) => `<button class="chip ${F.cliente === k ? 'on' : ''}" data-cli="${k}">${esc(v.nome.replace(/^Shopping /, '').replace(/ Grand Rio$/, ''))}</button>`).join('')}</div>
+    <label class="l req">Data do serviço</label><input type="date" id="data" value="${F.data}" max="${hoje()}">
+    <label class="l req">Seu nome</label>${c && (c.equipe || []).length ? `<div class="chips">${c.equipe.map(([n, f]) => `<button class="chip ${F.responsavel === n ? 'on' : ''}" data-resp="${esc(n)}">${esc(n)}${f ? ` <span class="fn">${esc(f.toLowerCase())}</span>` : ''}</button>`).join('')}</div>
+    <input type="text" id="responsavel" style="margin-top:8px" value="${c.equipe.some(([n]) => n === F.responsavel) ? '' : esc(F.responsavel)}" placeholder="Outra pessoa (escrever o nome)">`
+    : `<input type="text" id="responsavel" value="${esc(F.responsavel)}" placeholder="Ex.: Luis">`}
+  </div>
+  ${c ? `
+  <div class="card"><h2>Frente de serviço</h2>
+    <label class="l req">Área (pode marcar mais de uma)</label>
+    <div class="chips">${areaChips}</div>
+    ${F.areas.some(a => a.includes('{n}')) ? `<label class="l req">Nº do módulo</label><input type="text" id="modulo" inputmode="numeric" value="${esc(F.modulo)}" placeholder="Ex.: 13 (ou 07 e 08)">` : ''}
+    <input type="text" id="outraArea" style="margin-top:8px" value="${esc(F.outraArea)}" placeholder="Outra área (escrever)">
+    <label class="l req">Acesso</label>
+    <div class="seg">${(c.acessos || CFG.acessos).map(a => `<button class="chip ${F.acesso === a ? 'on' : ''}" data-acesso="${esc(a)}">${esc(a.replace(/ \(.*\)$/, ''))}</button>`).join('')}</div>
+    ${F.acesso && F.acessoAuto ? '<div class="dica">Sugerido pela área. Toque em outro se foi diferente.</div>' : ''}
+    <label class="l req">O que foi feito</label>
+    <textarea id="atividade" placeholder="${esc(c.exemplo || 'Ex.: limpeza manual dos vidros da claraboia, com remoção de sujeira acumulada')}">${esc(F.atividade)}</textarea>
+    <label class="l req">Situação</label>
+    <div class="seg">${['Executado', 'Em andamento', 'Não executado'].map(s => `<button class="chip ${F.status === s ? 'on' : ''}" data-status="${s}">${s}</button>`).join('')}</div>
+    <label class="l">Observação (clima, interrupção, treinamento…)</label>
+    <input type="text" id="observacao" value="${esc(F.observacao)}">
+  </div>
+  <div class="card"><h2>Fotos</h2>
+    <div class="dica" style="margin:-4px 0 10px">Não mande foto de PT, APR, checklist ou ficha de EPI aqui.</div>
+    ${abd ? fotoBox('antes', 'Antes') + fotoBox('durante', 'Durante', 'Mostre o acesso (corda, andaime, PTA…) e a equipe trabalhando.') + fotoBox('depois', 'Depois', 'Do mesmo ângulo da foto de antes.')
+          : fotoBox('atividade', 'Fotos da atividade', 'Uma foto por área, variando as áreas de um dia para o outro.')}
+    <label class="toggle"><input type="checkbox" id="faltaFoto" ${F.faltaFoto ? 'checked' : ''}> Não deu para tirar alguma foto</label>
+    ${F.faltaFoto ? `<input type="text" id="motivoFalta" style="margin-top:8px" value="${esc(F.motivoFalta)}" placeholder="Qual faltou e por quê?">` : ''}
+  </div>
+  <div class="card">
+    <label class="toggle"><input type="checkbox" id="temPedido" ${F.temPedido ? 'checked' : ''}> Foi pedido do cliente</label>
+    ${F.temPedido ? `<div class="sub">
+      <label class="l req">Quem pediu</label><input type="text" id="pedidoQuem" value="${esc(F.pedidoQuem)}" placeholder="Ex.: William Anjos">
+      <label class="l req">O que pediu</label><input type="text" id="pedidoOque" value="${esc(F.pedidoOque)}">
+      <label class="l req">Situação do pedido</label>
+      <div class="chips">${['Executado', 'Em andamento', 'A confirmar', 'Pendente'].map(s => `<button class="chip ${F.pedidoStatus === s ? 'on' : ''}" data-pst="${s}">${s}</button>`).join('')}</div></div>` : ''}
+  </div>
+  <div class="card">
+    <label class="toggle"><input type="checkbox" id="temProblema" ${F.temProblema ? 'checked' : ''}> Encontrei um problema (vidro trincado, infiltração, peça solta, corrosão…)</label>
+    ${F.temProblema ? `<div class="sub">
+      <label class="l req">O que foi encontrado</label><input type="text" id="problema" value="${esc(F.problema)}">
+      <label class="l req">Risco</label>
+      <div class="seg" style="grid-template-columns:1fr 1fr">${['ALTO', 'MÉDIO'].map(s => `<button class="chip ${F.problemaRisco === s ? 'on' : ''}" data-risco="${s}">${s}</button>`).join('')}</div>
+      <label class="l">O que foi feito / avisado</label><input type="text" id="problemaAcao" value="${esc(F.problemaAcao)}" placeholder="Ex.: área isolada e cliente avisado">
+      <div style="margin-top:10px">${fotoBox('problema', 'Foto do problema')}</div></div>` : ''}
+  </div>` : '<div class="card dica">Escolha o cliente para continuar.</div>'}
+  <div class="dica" style="text-align:center">${GESTOR ? '<a href="#" id="irPainel">Painel do gestor</a> · ' : ''}PIN salvo neste celular · <a href="#" id="sair">trocar PIN</a></div>`;
+  $('#barra').classList.toggle('oculto', !c);
+  ligar(); ligarAbas();
+}
+
+function ligar() {
+  const txt = ['data', 'responsavel', 'outraArea', 'modulo', 'atividade', 'observacao', 'motivoFalta', 'pedidoQuem', 'pedidoOque', 'problema', 'problemaAcao'];
+  txt.forEach(id => { const el = document.getElementById(id); if (el) el.oninput = () => { F[id] = el.value; if (id === 'responsavel') LS.set('responsavel', el.value.trim()); }; });
+  document.querySelectorAll('[data-cli]').forEach(b => b.onclick = () => {
+    if (F.cliente !== b.dataset.cli) { const r = F.responsavel, d = F.data; novoForm(false); F.cliente = b.dataset.cli; F.responsavel = r; F.data = d; LS.set('cliente', F.cliente); }
+    render();
+  });
+  document.querySelectorAll('[data-area]').forEach(b => b.onclick = () => {
+    const a = b.dataset.area; F.areas = F.areas.includes(a) ? F.areas.filter(x => x !== a) : [...F.areas, a];
+    if (F.acessoAuto) { const reg = CFG.clientes[F.cliente].areas.find(([n]) => n === F.areas[0]); F.acesso = reg ? reg[1] : ''; }
+    render();
+  });
+  document.querySelectorAll('[data-acesso]').forEach(b => b.onclick = () => { F.acesso = b.dataset.acesso; F.acessoAuto = false; render(); });
+  document.querySelectorAll('[data-resp]').forEach(b => b.onclick = () => { F.responsavel = b.dataset.resp; LS.set('responsavel', F.responsavel); render(); });
+  document.querySelectorAll('[data-status]').forEach(b => b.onclick = () => { F.status = b.dataset.status; render(); });
+  document.querySelectorAll('[data-pst]').forEach(b => b.onclick = () => { F.pedidoStatus = b.dataset.pst; render(); });
+  document.querySelectorAll('[data-risco]').forEach(b => b.onclick = () => { F.problemaRisco = b.dataset.risco; render(); });
+  ['faltaFoto', 'temPedido', 'temProblema'].forEach(id => { const el = document.getElementById(id); if (el) el.onchange = () => { F[id] = el.checked; render(); }; });
+  document.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { const [t, i] = b.dataset.rm.split(':'); F.fotos[t].splice(+i, 1); render(); });
+  document.querySelectorAll('[data-add]').forEach(inp => inp.onchange = () => adicionar(inp.dataset.add, [...inp.files]));
+  const s = $('#sair'); if (s) s.onclick = e => { e.preventDefault(); LS.del('pin'); GESTOR = ''; NOME = ''; DUV = null; NDUV = ''; faixa(); telaPin(); };
+  const ip = $('#irPainel'); if (ip) ip.onclick = e => { e.preventDefault(); telaPainel(); };
+}
+
+// ---------- fotos ----------
+async function hashArquivo(file) {
+  try { const b = await crypto.subtle.digest('SHA-256', await file.arrayBuffer()); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
+  catch (e) { return ''; }
+}
+async function reduzir(file) {
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  await new Promise((ok, erro) => { img.onload = ok; img.onerror = () => erro(new Error('Não consegui abrir a imagem')); img.src = url; });
+  const k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+  const cv = document.createElement('canvas'); cv.width = Math.round(img.naturalWidth * k); cv.height = Math.round(img.naturalHeight * k);
+  cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+  return { url, base64: cv.toDataURL('image/jpeg', 0.82).split(',')[1] };
+}
+async function adicionar(tipo, files) {
+  for (const file of files) {
+    const hash = await hashArquivo(file);
+    const todas = Object.values(F.fotos).flat();
+    if (hash && todas.some(f => f.hash === hash)) { alert('Essa foto já está neste lançamento. Antes e depois precisam ser fotos diferentes.'); continue; }
+    try {
+      const r = await reduzir(file);
+      const d = new Date(file.lastModified || Date.now());
+      F.fotos[tipo].push({ ...r, hash, hora: String(d.getHours()).padStart(2, '0') + String(d.getMinutes()).padStart(2, '0') });
+    } catch (e) { alert(e.message); }
   }
-  document.getElementById('tentar').onclick = abrir;
-  window.addEventListener('online', () => { if (ab.classList.contains('offline')) abrir(); });
-  abrir();
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  render();
+}
+
+// ---------- envio ----------
+function areasFinais() {
+  return [...F.areas.map(a => a.replace('{n}', F.modulo.trim())), ...(F.outraArea.trim() ? [F.outraArea.trim()] : [])];
+}
+function validar() {
+  const c = CFG.clientes[F.cliente];
+  const areas = areasFinais();
+  if (F.areas.some(a => a.includes('{n}')) && !F.modulo.trim()) return 'Informe o nº do módulo.';
+  if (!F.data) return 'Informe a data.';
+  if (!F.responsavel.trim()) return 'Informe seu nome.';
+  if (!areas.length) return 'Marque a área.';
+  if (!F.acesso) return 'Escolha o acesso.';
+  if (!F.atividade.trim()) return 'Descreva o que foi feito.';
+  if (!F.status) return 'Escolha a situação.';
+  if (c.fotos === 'abd') {
+    const faltam = ['antes', 'durante', 'depois'].filter(t => !F.fotos[t].length);
+    if (faltam.length && !(F.faltaFoto && F.motivoFalta.trim())) return 'Faltam fotos de: ' + faltam.join(', ') + '. Envie ou marque "Não deu para tirar" e explique.';
+  } else if (!F.fotos.atividade.length && !(F.faltaFoto && F.motivoFalta.trim())) return 'Envie pelo menos uma foto.';
+  if (F.temPedido && !(F.pedidoQuem.trim() && F.pedidoOque.trim() && F.pedidoStatus)) return 'Complete os dados do pedido do cliente.';
+  if (F.temProblema && !(F.problema.trim() && F.problemaRisco)) return 'Complete os dados do problema encontrado.';
+  return null;
+}
+async function enviar() {
+  const msg = $('#msg'), btn = $('#enviar');
+  const erro = validar(); if (erro) { msg.className = 'msg erro'; msg.textContent = erro; return; }
+  btn.disabled = true; msg.className = 'msg';
+  const pin = LS.get('pin');
+  const tipos = Object.keys(F.fotos).filter(t => t !== 'problema' || F.temProblema);
+  const fila = tipos.flatMap(t => F.fotos[t].filter(f => !f.id).map(f => [t, f]));
+  let n = 0, repetidas = 0;
+  try {
+    for (const [tipo, f] of fila) {
+      msg.textContent = `Enviando foto ${++n} de ${fila.length}…`;
+      let r, tent = 0;
+      while (true) {
+        try { r = await call('salvarFoto', { pin, cliente: F.cliente, data: F.data, tipo, hora: f.hora, hash: f.hash, base64: f.base64 }); break; }
+        catch (e) { if (++tent >= 3 || /PIN/.test(e.message)) throw e; await new Promise(ok => setTimeout(ok, 2000 * tent)); }
+      }
+      if (r.repetida) { f.erro = 'já enviada ' + r.data; repetidas++; } else { f.id = r.id; f.erro = ''; }
+    }
+    if (repetidas) { render(); msg.className = 'msg erro'; msg.textContent = `${repetidas} foto(s) já tinham sido enviadas antes (marcadas em vermelho). Tire do lançamento e mande fotos de hoje.`; btn.disabled = false; return; }
+    msg.textContent = 'Salvando lançamento…';
+    const ids = t => F.fotos[t].map(f => f.id);
+    const r = await call('salvarLancamento', {
+      pin, cliente: F.cliente, data: F.data, responsavel: F.responsavel.trim(),
+      areas: areasFinais(), acesso: F.acesso,
+      atividade: F.atividade.trim(), status: F.status, observacao: F.observacao.trim(),
+      fotos: { antes: ids('antes'), durante: ids('durante'), depois: ids('depois'), atividade: ids('atividade'), problema: F.temProblema ? ids('problema') : [] },
+      motivoFalta: F.faltaFoto ? F.motivoFalta.trim() : '',
+      pedidoQuem: F.temPedido ? F.pedidoQuem.trim() : '', pedidoOque: F.temPedido ? F.pedidoOque.trim() : '', pedidoStatus: F.temPedido ? F.pedidoStatus : '',
+      problema: F.temProblema ? F.problema.trim() : '', problemaRisco: F.temProblema ? F.problemaRisco : '', problemaAcao: F.temProblema ? F.problemaAcao.trim() : ''
+    });
+    telaOk(r.id);
+  } catch (e) {
+    if (/PIN/.test(e.message)) { LS.del('pin'); return telaPin(e.message); }
+    render(); msg.className = 'msg erro'; msg.textContent = 'Não enviou: ' + e.message + ' Verifique a internet e toque em Enviar de novo (as fotos já enviadas não sobem outra vez).';
+  } finally { btn.disabled = false; }
+}
+function telaOk(id) {
+  $('#barra').classList.add('oculto');
+  window.scrollTo(0, 0);
+  $('#app').innerHTML = `<div class="card ok-tela"><div class="big">✓</div><h2>Lançamento enviado</h2>
+    <div class="dica">${esc(CFG.clientes[F.cliente].nome)} · ${F.data.split('-').reverse().join('/')} · código ${esc(id)}</div>
+    <button class="btn" style="margin-top:18px" id="outra">Lançar outra frente (mesmo dia)</button>
+    <button class="btn sec" id="nova">Começar do zero</button></div>`;
+  $('#outra').onclick = () => { novoForm(true); render(); };
+  $('#nova').onclick = () => { novoForm(false); render(); };
+}
+
+
+// ---------- painel do gestor ----------
+const MESES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const COR = { 'EXECUTADO':'#1f8a4c', 'EM ANDAMENTO':'#e0a526', 'PARALISADO':'#9aa3ae', 'REPROGRAMADO':'#d9663a', 'PENDENTE':'#c0392b', 'A CONFIRMAR':'#d9663a' };
+const dm = d => d ? d.slice(8, 10) + '/' + d.slice(5, 7) : '';
+function faixa(t) { $('#faixa').textContent = t || 'Lançamento diário de atividades'; }
+// Equipe do local (Code.gs › CLIENTES.equipe) e quanto cada um lançou no app no mês; quem lançou e não está na lista aparece como "fora da lista".
+function equipeHtml(k, a) {
+  const eq = CFG.clientes[k].equipe || [], pp = a.por_pessoa || {};
+  const nomes = eq.map(([n]) => n), extras = Object.keys(pp).filter(n => !nomes.includes(n));
+  if (!eq.length && !extras.length) return '';
+  const linha = (n, f) => { const p = pp[n];
+    return `<div class="pessoa"><div><b>${esc(n)}</b><div class="m">${esc(f || 'fora da lista da equipe')}</div></div>
+      <span class="tag ${p ? 'ok' : 'c'}">${p ? `${p.lancamentos} lanç. · ${p.dias.length} dia(s)` : 'sem lançamento'}</span></div>`; };
+  return `<div class="sec">Equipe (${eq.length})</div>${eq.map(([n, f]) => linha(n, f)).join('')}${extras.map(n => linha(n, '')).join('')}`;
+}
+
+async function telaPainel() {
+  $('#barra').classList.add('oculto'); faixa('Painel do gestor de contrato'); window.scrollTo(0, 0);
+  $('#app').innerHTML = abas('painel') + '<div class="card">Carregando o painel…</div>'; ligarAbas();
+  let P;
+  try { P = await call('painel', LS.get('pin')); }
+  catch (e) { $('#app').innerHTML = `<div class="card msg erro">${esc(e.message)}</div><button class="btn sec" id="voltar">Voltar ao lançamento</button>`; $('#voltar').onclick = () => { faixa(); render(); }; return; }
+  const R = P.rotina || {}, RC = R.clientes || {};
+  const [ano, mm] = P.mes.split('-');
+  const chaves = Object.keys(P.nomes);
+  const pedidosDe = k => [...((RC[k] || {}).pedidos_pendentes || []).map(p => ({ ...p, fonte: 'relatório' })),
+                          ...(P.app[k].pedidos || []).map(p => ({ ...p, data: dm(p.data), status: String(p.status).toUpperCase(), fonte: 'app' }))];
+  const totPed = chaves.reduce((n, k) => n + pedidosDe(k).length, 0);
+  const totFr = chaves.reduce((n, k) => n + ((RC[k] || {}).frentes || 0), 0);
+  const totNc = chaves.reduce((n, k) => n + ((RC[k] || {}).ncs || 0), 0);
+  // dias úteis do mês até o último dia processado (para o gráfico por dia)
+  const ultimo = Object.values(R.ultimo_dia_processado || {}).sort().pop() || '';
+  const diasMes = []; if (ultimo) { for (let d = new Date(ano, mm - 1, 1); ; d.setDate(d.getDate() + 1)) {
+    const iso = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    if (iso > ultimo || iso.slice(0, 7) !== P.mes) break; if (d.getDay() !== 0) diasMes.push(iso); } }
+  const card = k => {
+    const r = RC[k] || {}, a = P.app[k], ps = pedidosDe(k);
+    const st = r.por_status || {}, tot = Object.values(st).reduce((x, y) => x + y, 0) || 1;
+    const pd = r.por_dia || {}, mx = Math.max(1, ...Object.values(pd));
+    const pend = (r.frentes_em_aberto || []);
+    return `<div class="card cli"><h2>${esc(P.nomes[k])}<small>${r.ultimo_dia ? 'relatório até ' + dm(r.ultimo_dia) : 'sem relatório no mês'}</small></h2>
+      <div class="linha"><b>${r.dias_trabalhados || 0}</b> dias trabalhados · <b>${r.frentes || 0}</b> frentes de serviço${r.ncs ? ` · <b>${r.ncs}</b> NC` : ''}</div>
+      ${r.frentes ? `<div class="barst">${Object.entries(st).map(([s, n]) => `<i style="width:${100 * n / tot}%;background:${COR[s] || '#bbb'}"></i>`).join('')}</div>
+      <div class="leg">${Object.entries(st).map(([s, n]) => `<span><i style="background:${COR[s] || '#bbb'}"></i>${esc(s.toLowerCase())}: ${n}</span>`).join('')}</div>` : ''}
+      ${diasMes.length && r.frentes ? `<div class="dias">${diasMes.map(d => `<div class="${pd[d] ? '' : 'vazio'}" style="height:${pd[d] ? 100 * pd[d] / mx : 4}%" title="${dm(d)}: ${pd[d] || 0}"></div>`).join('')}</div>
+      <div class="dlab">${diasMes.map(d => `<span>${+d.slice(8)}</span>`).join('')}</div><div class="dica" style="margin-top:2px">Frentes por dia (cinza = sem atividade registrada)</div>` : ''}
+      ${equipeHtml(k, a)}
+      <div class="sec">Pedidos do cliente em aberto (${ps.length})</div>
+      ${ps.length ? ps.map(p => `<div class="item ${p.status === 'PENDENTE' ? 'alto' : ''}"><span class="tag ${p.status === 'PENDENTE' ? 'v' : ''}">${esc(p.status)}</span>${esc(p.oque)}
+         <div class="m">${esc(p.data || '')}${p.quem ? ' · ' + esc(p.quem) : ''}${p.andamento && p.andamento !== '--' ? ' · ' + esc(p.andamento) : ''}${p.fonte === 'app' ? ' · lançado no app' : ''}</div></div>`).join('') : '<div class="dica">Nenhum pedido em aberto.</div>'}
+      ${pend.length ? `<div class="sec">Frentes não concluídas</div>${pend.map(f => `<div class="item"><span class="tag c">${esc(f.status)}</span>${esc(f.local)}<div class="m">${dm(f.data)} · ${esc(f.atividade)}</div></div>`).join('')}` : ''}
+      <div class="sec">App de campo no mês</div>
+      <div class="linha">${a.lancamentos ? `<b>${a.lancamentos}</b> lançamento(s) em ${a.dias.length} dia(s)${a.equipe.length ? ' · ' + esc(a.equipe.join(', ')) : ''}` : 'Nenhum lançamento no app neste mês.'}</div>
+      ${a.ultimo ? `<div class="dica">Último: ${dm(a.ultimo.data)} – ${esc(a.ultimo.areas)} (${esc(a.ultimo.quem)})${a.nao_processados ? ` · ${a.nao_processados} ainda não entrou no relatório` : ''}</div>` : ''}
+      ${a.falta_foto ? `<div class="aviso">${a.falta_foto} lançamento(s) sem todas as fotos.</div>` : ''}
+      ${a.problemas.length ? a.problemas.map(p => `<div class="item ${p.risco === 'ALTO' ? 'alto' : ''}"><span class="tag v">${esc(p.risco || 'NC')}</span>${esc(p.descricao)}<div class="m">${dm(p.data)} · lançado no app</div></div>`).join('') : ''}
+      ${(r.duvidas || []).length ? `<div class="linha" style="margin-top:10px"><a href="#" data-irduv>${r.duvidas.length} dúvida(s) do relatório – responder</a></div>` : ''}
+    </div>`;
+  };
+  $('#app').innerHTML = `${abas('painel')}
+    <div class="card"><h2>Olá, ${esc(P.gestor)}</h2>
+      <div class="linha">Produção de <b>${MESES[mm - 1]}/${ano}</b></div>
+      <div class="dica">${R.atualizado_em ? 'Relatórios atualizados em ' + R.atualizado_em.slice(8, 10) + '/' + R.atualizado_em.slice(5, 7) + ' às ' + R.atualizado_em.slice(11) + '. Os lançamentos do app aparecem na hora.' : 'O resumo dos relatórios ainda não foi enviado pela rotina do computador.'}</div></div>
+    <div class="kpis" style="margin-bottom:12px">
+      <div class="kpi ${totPed ? 'alerta' : ''}"><b>${totPed}</b><span>pedidos em aberto</span></div>
+      <div class="kpi"><b>${totFr}</b><span>frentes no mês</span></div>
+      <div class="kpi ${totNc ? 'alerta' : ''}"><b>${totNc}</b><span>não conformidades</span></div></div>
+    ${chaves.map(card).join('')}
+    <button class="btn" id="lancar">Lançar atividade</button>
+    <button class="btn sec" id="atualizar">Atualizar painel</button>
+    <div class="dica" style="text-align:center;margin-top:10px">PIN salvo neste celular · <a href="#" id="sair">trocar PIN</a></div>`;
+  $('#lancar').onclick = () => { faixa(); novoForm(false); render(); };
+  $('#atualizar').onclick = telaPainel;
+  ligarAbas();
+  document.querySelectorAll('[data-irduv]').forEach(a => a.onclick = e => { e.preventDefault(); telaDuvidas(); });
+  $('#sair').onclick = e => { e.preventDefault(); LS.del('pin'); GESTOR = ''; NOME = ''; DUV = null; NDUV = ''; faixa(); telaPin(); };
+}
+
+// ---------- abas e dúvidas dos relatórios ----------
+function abas(ativa) {
+  const b = (k, t) => `<button class="${ativa === k ? 'on' : ''}" data-aba="${k}">${t}</button>`;
+  return `<div class="abas">${GESTOR ? b('painel', 'Painel') : ''}${b('lancar', 'Lançar')}${b('duvidas', 'Dúvidas<span class="badge" id="nduv">' + NDUV + '</span>')}</div>`;
+}
+function ligarAbas() {
+  document.querySelectorAll('[data-aba]').forEach(x => x.onclick = () => {
+    const k = x.dataset.aba;
+    if (k === 'painel') telaPainel();
+    else if (k === 'duvidas') telaDuvidas();
+    else { faixa(); if (!F) novoForm(false); render(); window.scrollTo(0, 0); }
+  });
+}
+function contarDuvidas() {
+  const n = (DUV || []).filter(d => !d.respostas.length).length;
+  NDUV = n ? String(n) : '';
+  const el = $('#nduv'); if (el) el.textContent = NDUV;
+}
+async function carregarDuvidas() {
+  try { const r = await call('duvidas', LS.get('pin')); DUV = r.lista; contarDuvidas(); return r; } catch (e) { return null; }
+}
+// respostas rápidas conforme o assunto da dúvida
+function rapidas(d) {
+  const t = d.texto.toLowerCase(), op = [];
+  if (/acesso|corda|pta|andaime|gôndola|gondola|pé no chão/.test(t)) {
+    const c = CFG.clientes[d.cliente] || {};
+    (c.acessos || CFG.acessos).forEach(a => { a = a.replace(/ \(.*\)$/, ''); op.push(/^acesso/i.test(a) ? a : 'Acesso: ' + a); });
+  }
+  if (/conclu|finaliz|execu|pendente|a confirmar|nada sobre|não registra|reagend/.test(t)) op.push('Foi concluído', 'Ainda não foi concluído', 'Não foi feito');
+  if (/foto/.test(t)) op.push('Fotos estão certas', 'Não tenho a foto');
+  if (/nc-|risco/.test(t)) op.push('Risco correto', 'Mudar para risco ALTO', 'Mudar para risco MÉDIO');
+  return op;
+}
+let verResp = false;
+async function telaDuvidas() {
+  $('#barra').classList.add('oculto'); faixa('Dúvidas dos relatórios'); window.scrollTo(0, 0);
+  $('#app').innerHTML = abas('duvidas') + '<div class="card">Carregando as dúvidas…</div>'; ligarAbas();
+  const r = await carregarDuvidas();
+  if (!r) { $('#app').innerHTML = abas('duvidas') + '<div class="card msg erro">Não consegui carregar as dúvidas. Verifique a internet.</div>'; ligarAbas(); return; }
+  desenharDuvidas(r.atualizado);
+}
+function desenharDuvidas(atualizado) {
+  const abertas = DUV.filter(d => !d.respostas.length), resp = DUV.filter(d => d.respostas.length);
+  const lista = verResp ? resp : abertas;
+  const quem = LS.get('responsavel') || (NOME ? NOME.split(' ')[0] : '');
+  const multi = new Set(DUV.map(d => d.cliente)).size > 1;
+  const item = (d, i) => `<div class="card duv ${d.respostas.length ? 'resp' : ''}">
+      ${multi ? `<span class="tag c">${esc(CFG.clientes[d.cliente] ? CFG.clientes[d.cliente].nome.replace(/^Shopping /, '') : d.cliente)}</span>` : ''}
+      <div class="txt">${esc(d.texto)}</div>
+      ${d.respostas.map(x => `<div class="resposta">${esc(x.resposta)}<div class="m">${esc(x.quem)} · ${esc(x.em)}</div></div>`).join('')}
+      ${d.respostas.length ? '<div class="dica">Respondida. Sai da lista quando o relatório for corrigido (rotina das 8h).</div>' : ''}
+      <div class="chips" style="margin-top:6px">${rapidas(d).map(o => `<button class="chip" data-rap="${i}">${esc(o)}</button>`).join('')}</div>
+      <textarea id="r${i}" style="margin-top:8px;min-height:60px" placeholder="${d.respostas.length ? 'Complementar a resposta' : 'Escreva a resposta'}"></textarea>
+      <button class="btn" style="margin-top:8px;font-size:15px;padding:11px" data-resp="${i}">Enviar resposta</button>
+      <div class="msg" id="m${i}"></div></div>`;
+  $('#app').innerHTML = `${abas('duvidas')}
+    <div class="card"><h2>Dúvidas dos relatórios</h2>
+      <div class="dica">Responda o que souber: se a atividade foi concluída, qual foi o acesso, qual é o local da foto… ${atualizado ? 'Lista de ' + atualizado.slice(8, 10) + '/' + atualizado.slice(5, 7) + ' às ' + atualizado.slice(11) + '.' : ''}</div>
+      <label class="l req" style="margin-top:10px">Seu nome</label><input type="text" id="quemResp" value="${esc(quem)}">
+      <div class="seg" style="grid-template-columns:1fr 1fr;margin-top:10px">
+        <button class="chip ${verResp ? '' : 'on'}" data-ver="0">Sem resposta (${abertas.length})</button>
+        <button class="chip ${verResp ? 'on' : ''}" data-ver="1">Respondidas (${resp.length})</button></div></div>
+    ${lista.length ? lista.map(d => item(d, DUV.indexOf(d))).join('') : `<div class="card dica">${verResp ? 'Nenhuma dúvida respondida ainda.' : 'Nenhuma dúvida sem resposta. 👍'}</div>`}`;
+  ligarAbas();
+  $('#quemResp').oninput = e => LS.set('responsavel', e.target.value.trim());
+  document.querySelectorAll('[data-ver]').forEach(b => b.onclick = () => { verResp = b.dataset.ver === '1'; desenharDuvidas(atualizado); });
+  document.querySelectorAll('[data-rap]').forEach(b => b.onclick = () => {
+    const ta = $('#r' + b.dataset.rap); ta.value = ta.value.trim() ? ta.value.trim() + '; ' + b.textContent : b.textContent; ta.focus();
+  });
+  document.querySelectorAll('[data-resp]').forEach(b => b.onclick = async () => {
+    const i = +b.dataset.resp, d = DUV[i], m = $('#m' + i), txt = $('#r' + i).value.trim(), nome = $('#quemResp').value.trim();
+    if (!txt) { m.className = 'msg erro'; m.textContent = 'Escreva a resposta (ou toque numa opção acima).'; return; }
+    if (!nome) { m.className = 'msg erro'; m.textContent = 'Informe seu nome no alto da página.'; return; }
+    b.disabled = true; m.className = 'msg'; m.textContent = 'Enviando…';
+    try {
+      await call('responderDuvida', { pin: LS.get('pin'), cliente: d.cliente, id: d.id, texto: d.texto, resposta: txt, quem: nome });
+      const agora = new Date();
+      d.respostas.push({ resposta: txt, quem: nome, em: String(agora.getDate()).padStart(2, '0') + '/' + String(agora.getMonth() + 1).padStart(2, '0') + ' ' + agora.toTimeString().slice(0, 5) });
+      contarDuvidas(); desenharDuvidas(atualizado);
+    } catch (e) {
+      if (/PIN/.test(e.message)) { LS.del('pin'); return telaPin(e.message); }
+      b.disabled = false; m.className = 'msg erro'; m.textContent = 'Não enviou: ' + e.message;
+    }
+  });
+}
+
+// ---------- início ----------
+async function iniciar() {
+  try { CFG = await call('getConfig'); }
+  catch (e) { $('#app').innerHTML = `<div class="card msg erro">Sem conexão com o servidor: ${esc(e.message)}</div>`; return; }
+  $('#enviar').onclick = enviar;
+  if (!LS.get('pin')) return telaPin();
+  try { const r = await call('perfil', LS.get('pin')); PERM = r.locais; GESTOR = r.gestor; NOME = r.nome || ''; }
+  catch (e) { LS.del('pin'); return telaPin(/PIN/.test(e.message) ? 'O PIN deste celular mudou. Digite o novo PIN.' : e.message); }
+  novoForm(false);
+  GESTOR ? telaPainel() : render();
+  carregarDuvidas();
+}
+if ((window.google && google.script) || window.OA_API) iniciar();
+else { const s = document.createElement('script'); s.src = 'simulador_local.js'; s.onload = iniciar; document.head.appendChild(s); }
 </script>
 </body>
 </html>

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>OA Campo – Oliveira Alpinismo</title>
+<meta name="theme-color" content="#2a55b3">
+<meta name="description" content="Lançamento diário de atividades da Oliveira Alpinismo.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icones/favicon-32.png">
+<link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="OA Campo">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>
+  html, body { margin:0; height:100%; background:#fff; overflow:hidden; font-family:-apple-system, system-ui, Roboto, "Segoe UI", sans-serif; }
+  /* o app (Apps Script) ocupa a tela toda, respeitando o entalhe e a barra de gestos */
+  #app { position:fixed; top:env(safe-area-inset-top); left:0; right:0; bottom:0; width:100%; height:calc(100% - env(safe-area-inset-top)); border:0; }
+  /* tela de abertura */
+  #abertura { position:fixed; inset:0; z-index:10; background:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; transition:opacity .35s; }
+  #abertura.some { opacity:0; pointer-events:none; }
+  #abertura img { width:112px; height:112px; border-radius:26px; box-shadow:0 6px 24px rgba(42,85,179,.25); }
+  .nome { font-family:Impact, "Arial Black", sans-serif; font-size:30px; line-height:1; color:#111; letter-spacing:.01em; }
+  .nome span { color:#2a55b3; }
+  .lema { font-size:10.5px; font-weight:700; letter-spacing:.42em; color:#111; margin-top:-6px; }
+  .roda { width:28px; height:28px; border:3px solid #d5dbe3; border-top-color:#2a55b3; border-radius:50%; animation:gira .8s linear infinite; margin-top:18px; }
+  @keyframes gira { to { transform:rotate(360deg); } }
+  #aviso { display:none; text-align:center; color:#1c2430; font-size:15px; max-width:280px; margin-top:12px; }
+  #aviso button { margin-top:12px; font:inherit; font-weight:700; color:#fff; background:#2a55b3; border:0; border-radius:10px; padding:11px 22px; }
+  #abertura.offline .roda { display:none; } #abertura.offline #aviso { display:block; }
+</style>
+</head>
+<body>
+<div id="abertura">
+  <img src="icones/icone-512.png" alt="">
+  <div class="nome">OLIVEIRA <span>ALPINISMO</span></div>
+  <div class="lema">ENGENHARIA EM ALTURA</div>
+  <div class="roda"></div>
+  <div id="aviso">Sem internet. O app precisa de conexão para enviar os lançamentos.<br><button id="tentar">Tentar de novo</button></div>
+</div>
+<iframe id="app" title="Oliveira Alpinismo – Campo" allow="camera; clipboard-write" ></iframe>
+<script>
+  // Endereço do app de campo (Apps Script). É o mesmo link de sempre; o acesso continua protegido pelo PIN.
+  const APP = 'https://script.google.com/macros/s/AKfycbxC0hDtuB6ab3o7_hLNShSHzx5ujzNKyJIp5CPwDsaBTaS3tmlaNZY5i1D90ksNULiKnw/exec';
+  const ab = document.getElementById('abertura'), fr = document.getElementById('app');
+  const inicio = Date.now();
+  function abrir() {
+    if (!navigator.onLine) { ab.classList.add('offline'); return; }
+    ab.classList.remove('offline', 'some');
+    fr.src = APP;
+  }
+  fr.addEventListener('load', () => {
+    if (!fr.src) return;
+    // o Apps Script ainda monta a tela depois do load: segura a abertura um pouco
+    setTimeout(() => ab.classList.add('some'), Math.max(0, 1200 - (Date.now() - inicio)));
+  });
+  document.getElementById('tentar').onclick = abrir;
+  window.addEventListener('online', () => { if (!fr.src || ab.classList.contains('offline')) abrir(); });
+  abrir();
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>

@@ -88,11 +88,12 @@
   .cal .dom { background:none; } .cal .x { background:none; }
   .pessoa { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:6px 0; border-bottom:1px solid var(--fundo); font-size:14px; }
   .pessoa .m { font-size:12.5px; color:var(--cinza); } .pessoa .tag { white-space:nowrap; margin:0; }
-  .abas { display:flex; gap:6px; margin-bottom:12px; }
-  .abas button { flex:1; font:inherit; font-weight:700; font-size:14.5px; padding:10px 4px; border:1px solid var(--borda); border-radius:10px; background:#fff; color:var(--azul); }
+  .abas { display:flex; gap:5px; margin-bottom:12px; }
+  .abas button { flex:1; font:inherit; font-weight:700; font-size:13.5px; padding:10px 2px; border:1px solid var(--borda); border-radius:10px; background:#fff; color:var(--azul); }
   .abas button.on { background:var(--azul); border-color:var(--azul); color:#fff; }
   .badge { display:inline-block; min-width:20px; padding:0 6px; border-radius:999px; background:var(--verm); color:#fff; font-size:12px; line-height:20px; margin-left:4px; }
   .badge:empty { display:none; }
+  .abas button { position:relative; white-space:nowrap; } .abas .badge { position:absolute; top:-7px; right:-3px; margin:0; min-width:18px; line-height:18px; font-size:11px; padding:0 5px; }
   .duv { border-left:4px solid var(--amar); }
   .duv.resp { border-left-color:var(--verde); }
   .duv .txt { font-size:14.5px; margin:6px 0 8px; }
@@ -100,6 +101,17 @@
   .resposta .m { font-size:12px; color:var(--cinza); }
   details summary { cursor:pointer; font-size:14px; color:var(--azul); margin-top:8px; }
   details li { font-size:13.5px; margin:4px 0; }
+  /* inventário de material */
+  .inv { border:1px solid var(--borda); border-radius:10px; padding:9px; margin-bottom:8px; }
+  .inv.falta { border-color:var(--verm); }
+  .inv .top { display:flex; gap:6px; } .inv .top input { font-weight:600; }
+  .inv .top button { flex:none; width:40px; border:1px solid var(--borda); background:#fff; border-radius:9px; font-size:18px; color:var(--cinza); }
+  .inv .qt { display:grid; grid-template-columns:1fr 90px; gap:6px; margin:6px 0; }
+  .inv input { padding:9px 10px; }
+  .inv .seg { grid-template-columns:repeat(3, 1fr); } .inv .seg .chip { padding:8px 4px; font-size:14px; }
+  .chip.est-Ruim.on { background:var(--verm); border-color:var(--verm); } .chip.est-Regular.on { background:var(--amar); border-color:var(--amar); }
+  .chip.est-Bom.on { background:var(--verde); border-color:var(--verde); }
+  .lembrete { border-left:4px solid var(--verm); } .lembrete.ok { border-left-color:var(--amar); }
 </style>
 <title>OA Campo – Oliveira Alpinismo</title>
 <meta name="theme-color" content="#2a55b3">
@@ -150,6 +162,7 @@ let PERM = []; // locais que o PIN deste celular libera
 let GESTOR = ''; // nome do gestor, se o PIN for de gestor de contrato
 let NOME = ''; // nome de quem tem PIN pessoal (gestor ou Graziella)
 let DUV = null, NDUV = ''; // dúvidas dos relatórios e quantas estão sem resposta
+let INV = null, NINV = ''; // inventário de material do mês (por local) e quantos locais ainda não enviaram
 let F; // estado do formulário
 function novoForm(manter) {
   F = {
@@ -175,7 +188,7 @@ function telaPin(erro) {
     <div class="dica">Peça o PIN ao escritório. Ele fica salvo neste celular.</div></div>`;
   $('#entrar').onclick = async () => {
     const pin = $('#pin').value.trim();
-    try { const r = await call('perfil', pin); PERM = r.locais; GESTOR = r.gestor; NOME = r.nome || ''; LS.set('pin', pin); novoForm(false); GESTOR ? telaPainel() : render(); carregarDuvidas(); } catch (e) { telaPin(e.message); }
+    try { const r = await call('perfil', pin); PERM = r.locais; GESTOR = r.gestor; NOME = r.nome || ''; LS.set('pin', pin); novoForm(false); GESTOR ? telaPainel() : render(); carregarDuvidas(); carregarInventario(); } catch (e) { telaPin(e.message); }
   };
 }
 
@@ -191,6 +204,7 @@ function render() {
       <label>🖼️ Galeria<input type="file" accept="image/*" multiple data-add="${tipo}"></label></div></div>`;
   const abd = c && c.fotos === 'abd';
   $('#app').innerHTML = `${abas('lancar')}${NOME ? `<div class="card" style="padding:10px 14px"><b>Olá, ${esc(NOME)}!</b> <span class="dica">Lance aqui as atividades do dia.</span></div>` : ''}
+  <div id="avisoInv"></div>
   <div class="card"><h2>Onde e quando</h2>
     <label class="l req">Cliente</label>
     <div class="seg">${Object.entries(CFG.clientes).filter(([k]) => PERM.includes(k)).map(([k, v]) => `<button class="chip ${F.cliente === k ? 'on' : ''}" data-cli="${k}">${esc(v.nome.replace(/^Shopping /, '').replace(/ Grand Rio$/, ''))}</button>`).join('')}</div>
@@ -241,7 +255,7 @@ function render() {
   </div>` : '<div class="card dica">Escolha o cliente para continuar.</div>'}
   <div class="dica" style="text-align:center">${GESTOR ? '<a href="#" id="irPainel">Painel do gestor</a> · ' : ''}PIN salvo neste celular · <a href="#" id="sair">trocar PIN</a></div>`;
   $('#barra').classList.toggle('oculto', !c);
-  ligar(); ligarAbas();
+  ligar(); ligarAbas(); marcarInv();
 }
 
 function ligar() {
@@ -427,7 +441,8 @@ async function telaPainel() {
     const st = r.por_status || {}, tot = Object.values(st).reduce((x, y) => x + y, 0) || 1;
     const pd = r.por_dia || {}, mx = Math.max(1, ...Object.values(pd));
     const pend = (r.frentes_em_aberto || []), duv = (r.duvidas || []).length;
-    const npend = pend.length + (a.falta_foto ? 1 : 0) + a.problemas.length + (a.nao_processados ? 1 : 0) + (duv ? 1 : 0);
+    const iv = a.inventario, ivAtraso = !iv && hj > P.inv_prazo;
+    const npend = pend.length + (a.falta_foto ? 1 : 0) + a.problemas.length + (a.nao_processados ? 1 : 0) + (duv ? 1 : 0) + (iv ? 0 : 1);
     return `<div class="card cli"><h2>${esc(P.nomes[k])}<small>${r.ultimo_dia ? 'relatório até ' + dm(r.ultimo_dia) : 'sem relatório no mês'}</small></h2>
       <div class="mini"><span><b>${r.dias_trabalhados || 0}</b>dias</span><span><b>${r.frentes || 0}</b>frentes</span><span class="${ps.length ? 'al' : ''}"><b>${ps.length}</b>pedidos</span><span class="${npend ? 'al' : ''}"><b>${npend}</b>pendências</span></div>
       ${equipeHtml(k, a)}
@@ -448,6 +463,12 @@ async function telaPainel() {
       ${a.falta_foto ? `<div class="item"><span class="tag">FOTO</span>${a.falta_foto} lançamento(s) sem todas as fotos</div>` : ''}
       ${a.nao_processados ? `<div class="item"><span class="tag c">APP</span>${a.nao_processados} lançamento(s) do app ainda não entraram no relatório<div class="m">entram na rotina das 8h</div></div>` : ''}
       ${duv ? `<div class="item"><span class="tag">DÚVIDA</span><a href="#" data-irduv>${duv} dúvida(s) do relatório – responder</a></div>` : ''}
+      ${iv ? '' : `<div class="item ${ivAtraso ? 'alto' : ''}"><span class="tag ${ivAtraso ? 'v' : ''}">INVENTÁRIO</span>Inventário de material ${ivAtraso ? 'atrasado' : 'não enviado'}<div class="m">prazo até ${dm(P.inv_prazo)}</div></div>`}
+      <div class="sec">Inventário de material – ${MESES[+P.inv_mes.slice(5) - 1]}</div>
+      ${iv ? `<div class="item ok"><span class="tag ok">ENVIADO</span>${dm(iv.enviado.slice(0, 10))} por ${esc(iv.quem)} · ${iv.itens.length} itens${iv.itens.some(i => i.estado === 'Ruim') ? ` · <b style="color:var(--verm)">${iv.itens.filter(i => i.estado === 'Ruim').length} em estado ruim</b>` : ''}
+          ${iv.link ? `<div class="m"><a href="${esc(iv.link)}" target="_blank" rel="noopener">Abrir no Drive</a></div>` : ''}</div>
+        <details><summary>Ver os itens</summary><ul>${iv.itens.map(i => `<li>${esc(i.material)}: <b>${esc(i.qtd)}</b> ${esc(i.unidade || '')} – <span style="color:${i.estado === 'Ruim' ? 'var(--verm)' : i.estado === 'Regular' ? 'var(--amar)' : 'var(--verde)'}">${esc(i.estado)}</span>${i.obs ? ' (' + esc(i.obs) + ')' : ''}</li>`).join('')}</ul></details>`
+        : `<div class="dica">${ivAtraso ? 'Atrasado: o prazo era ' + dm(P.inv_prazo) + '.' : 'Ainda não enviado. Prazo até ' + dm(P.inv_prazo) + '.'}</div>`}
       <div class="sec">Pedidos do cliente em aberto (${ps.length})</div>
       ${ps.length ? ps.map(p => `<div class="item ${p.status === 'PENDENTE' ? 'alto' : ''}"><span class="tag ${p.status === 'PENDENTE' ? 'v' : ''}">${esc(p.status)}</span>${esc(p.oque)}
          <div class="m">${esc(p.data || '')}${p.quem ? ' · ' + esc(p.quem) : ''}${p.andamento && p.andamento !== '--' ? ' · ' + esc(p.andamento) : ''}${p.fonte === 'app' ? ' · lançado no app' : ''}</div></div>`).join('') : '<div class="dica">Nenhum pedido em aberto.</div>'}
@@ -472,19 +493,20 @@ async function telaPainel() {
   document.querySelectorAll('[data-pcli]').forEach(b => b.onclick = () => { LS.set('painel_cli', b.dataset.pcli); telaPainel(); });
   ligarAbas();
   document.querySelectorAll('[data-irduv]').forEach(a => a.onclick = e => { e.preventDefault(); telaDuvidas(); });
-  $('#sair').onclick = e => { e.preventDefault(); LS.del('pin'); GESTOR = ''; NOME = ''; DUV = null; NDUV = ''; faixa(); telaPin(); };
+  $('#sair').onclick = e => { e.preventDefault(); LS.del('pin'); GESTOR = ''; NOME = ''; DUV = null; NDUV = ''; INV = null; NINV = ''; faixa(); telaPin(); };
 }
 
 // ---------- abas e dúvidas dos relatórios ----------
 function abas(ativa) {
   const b = (k, t) => `<button class="${ativa === k ? 'on' : ''}" data-aba="${k}">${t}</button>`;
-  return `<div class="abas">${GESTOR ? b('painel', 'Painel') : ''}${b('lancar', 'Lançar')}${b('duvidas', 'Dúvidas<span class="badge" id="nduv">' + NDUV + '</span>')}</div>`;
+  return `<div class="abas">${GESTOR ? b('painel', 'Painel') : ''}${b('lancar', 'Lançar')}${b('inventario', 'Inventário<span class="badge" id="ninv">' + NINV + '</span>')}${b('duvidas', 'Dúvidas<span class="badge" id="nduv">' + NDUV + '</span>')}</div>`;
 }
 function ligarAbas() {
   document.querySelectorAll('[data-aba]').forEach(x => x.onclick = () => {
     const k = x.dataset.aba;
     if (k === 'painel') telaPainel();
     else if (k === 'duvidas') telaDuvidas();
+    else if (k === 'inventario') telaInventario();
     else { faixa(); if (!F) novoForm(false); render(); window.scrollTo(0, 0); }
   });
 }
@@ -561,6 +583,96 @@ function desenharDuvidas(atualizado) {
   });
 }
 
+// ---------- inventário de material (todo mês até o dia 20) ----------
+let IF = null; // formulário do inventário
+const nomeCurto = k => CFG.clientes[k].nome.replace(/^Shopping /, '').replace(/ Grand Rio$/, '');
+async function carregarInventario() {
+  try { INV = await call('inventario', LS.get('pin')); marcarInv(); return INV; } catch (e) { return null; }
+}
+function marcarInv() {
+  if (!INV) return;
+  const falta = PERM.filter(k => INV.locais[k] && !INV.locais[k].atual);
+  NINV = falta.length ? String(falta.length) : '';
+  const el = $('#ninv'); if (el) el.textContent = NINV;
+  const av = $('#avisoInv'); if (!av) return;
+  const ks = F && F.cliente ? [F.cliente].filter(k => falta.includes(k)) : (GESTOR ? [] : falta);
+  const atraso = hoje() > INV.prazo;
+  av.innerHTML = ks.length ? `<div class="card lembrete ${atraso ? '' : 'ok'}"><b>Inventário de material de ${MESES[+INV.mes.slice(5) - 1]}${GESTOR || PERM.length > 1 ? ' – ' + ks.map(nomeCurto).join(', ') : ''}</b>
+    <div class="dica">${atraso ? 'Está atrasado: o prazo era ' + dm(INV.prazo) + '.' : 'Preencha até ' + dm(INV.prazo) + '.'} <a href="#" id="irInv">Preencher agora</a></div></div>` : '';
+  const ir = $('#irInv'); if (ir) ir.onclick = e => { e.preventDefault(); telaInventario(ks[0]); };
+}
+function novoInv(k) {
+  const L = INV.locais[k] || {}, base = L.atual || L.anterior;
+  IF = { cliente: k, quem: LS.get('responsavel') || (NOME && !GESTOR ? NOME : ''), origem: L.atual ? 'atual' : L.anterior ? 'anterior' : 'base',
+    itens: base ? base.itens.map(i => ({ material: i.material, qtd: i.qtd === '' ? '' : String(i.qtd), unidade: i.unidade || '', estado: L.atual ? i.estado : '', obs: L.atual ? (i.obs || '') : '' }))
+                : INV.base.map(([m, u]) => ({ material: m, qtd: '', unidade: u, estado: '', obs: '' })) };
+}
+async function telaInventario(k) {
+  $('#barra').classList.add('oculto'); faixa('Inventário de material'); window.scrollTo(0, 0);
+  if (!INV) {
+    $('#app').innerHTML = abas('inventario') + '<div class="card">Carregando o inventário…</div>'; ligarAbas();
+    if (!await carregarInventario()) { $('#app').innerHTML = abas('inventario') + '<div class="card msg erro">Não consegui carregar o inventário. Verifique a internet.</div>'; ligarAbas(); return; }
+  }
+  const cli = k || (IF && IF.cliente) || (F && PERM.includes(F.cliente) ? F.cliente : '') || (PERM.length === 1 ? PERM[0] : '');
+  if (cli && (!IF || IF.cliente !== cli)) novoInv(cli);
+  if (!cli) IF = null;
+  desenharInv();
+}
+function desenharInv(msg, ok) {
+  const k = IF && IF.cliente, L = k ? INV.locais[k] : null, atraso = hoje() > INV.prazo;
+  const mesTxt = MESES[+INV.mes.slice(5) - 1] + '/' + INV.mes.slice(0, 4);
+  const st = !L ? '' : L.atual
+    ? `<div class="item ok"><span class="tag ok">ENVIADO</span>${dm(L.atual.enviado.slice(0, 10))} por ${esc(L.atual.quem)} · ${L.atual.itens.length} itens
+         <div class="m">Pode corrigir e enviar de novo: vale o último envio do mês.${L.atual.link && (GESTOR || ehGeral()) ? ` <a href="${esc(L.atual.link)}" target="_blank" rel="noopener">Abrir no Drive</a>` : ''}</div></div>`
+    : `<div class="item ${atraso ? 'alto' : ''}"><span class="tag ${atraso ? 'v' : ''}">${atraso ? 'ATRASADO' : 'PENDENTE'}</span>${atraso ? 'O prazo era ' + dm(INV.prazo) : 'Prazo: até ' + dm(INV.prazo)}</div>`;
+  const it = (i, n) => `<div class="inv ${i.falta ? 'falta' : ''}">
+      <div class="top"><input type="text" data-if="material" data-i="${n}" value="${esc(i.material)}" placeholder="Material"><button data-rmi="${n}" title="Tirar da lista">×</button></div>
+      <div class="qt"><input type="number" inputmode="decimal" min="0" step="any" data-if="qtd" data-i="${n}" value="${esc(i.qtd)}" placeholder="Quantidade"><input type="text" data-if="unidade" data-i="${n}" value="${esc(i.unidade)}" placeholder="un., m, L"></div>
+      <div class="seg">${['Bom', 'Regular', 'Ruim'].map(e => `<button class="chip est-${e} ${i.estado === e ? 'on' : ''}" data-est="${n}:${e}">${e}</button>`).join('')}</div>
+      <input type="text" style="margin-top:6px" data-if="obs" data-i="${n}" value="${esc(i.obs)}" placeholder="Observação (ex.: corda com desgaste, falta 1)"></div>`;
+  $('#app').innerHTML = `${abas('inventario')}
+    <div class="card"><h2>Inventário de material – ${mesTxt}</h2>
+      <div class="dica" style="margin-top:-4px">Todo mês, até o dia ${INV.prazo.slice(8)}, conte o material do contrato e marque o estado de cada item.</div>
+      ${PERM.length > 1 ? `<label class="l req" style="margin-top:10px">Contrato</label><div class="seg">${PERM.map(c => `<button class="chip ${k === c ? 'on' : ''}" data-icli="${c}">${esc(nomeCurto(c))}${INV.locais[c] && INV.locais[c].atual ? ' ✓' : ''}</button>`).join('')}</div>` : ''}
+      ${st}</div>
+    ${k ? `<div class="card"><h2>Material</h2>
+      ${IF.origem === 'anterior' ? '<div class="dica" style="margin:-4px 0 8px">A lista veio do inventário anterior: confira as quantidades e marque o estado de cada item.</div>' : ''}
+      ${IF.origem === 'base' ? '<div class="dica" style="margin:-4px 0 8px">Lista sugerida: corrija os nomes, tire o que não existe no contrato e inclua o que faltar.</div>' : ''}
+      ${IF.itens.map(it).join('')}
+      <button class="btn sec" id="maisItem">+ Incluir material</button></div>
+    <div class="card"><label class="l req">Seu nome</label><input type="text" id="invQuem" value="${esc(IF.quem)}">
+      <button class="btn" style="margin-top:12px" id="enviarInv">${L && L.atual ? 'Enviar de novo (corrigido)' : 'Enviar inventário'}</button>
+      <div class="msg ${ok ? 'ok' : 'erro'}" id="invMsg">${msg ? esc(msg) : ''}</div></div>` : '<div class="card dica">Escolha o contrato.</div>'}`;
+  ligarAbas();
+  document.querySelectorAll('[data-icli]').forEach(b => b.onclick = () => { novoInv(b.dataset.icli); desenharInv(); });
+  if (!k) return;
+  document.querySelectorAll('[data-if]').forEach(el => el.oninput = () => { IF.itens[+el.dataset.i][el.dataset.if] = el.value; });
+  document.querySelectorAll('[data-est]').forEach(b => b.onclick = () => { const [n, e] = b.dataset.est.split(':'); IF.itens[+n].estado = e; IF.itens[+n].falta = false; const y = window.scrollY; desenharInv(); window.scrollTo(0, y); });
+  document.querySelectorAll('[data-rmi]').forEach(b => b.onclick = () => { const n = +b.dataset.rmi; if (!confirm('Tirar "' + (IF.itens[n].material || 'este item') + '" da lista?')) return; IF.itens.splice(n, 1); const y = window.scrollY; desenharInv(); window.scrollTo(0, y); });
+  $('#maisItem').onclick = () => { IF.itens.push({ material: '', qtd: '', unidade: 'un.', estado: '', obs: '' }); const y = window.scrollY; desenharInv(); window.scrollTo(0, y); const l = document.querySelectorAll('[data-if="material"]'); l[l.length - 1].focus(); };
+  $('#invQuem').oninput = e => { IF.quem = e.target.value; LS.set('responsavel', e.target.value.trim()); };
+  $('#enviarInv').onclick = async () => {
+    const b = $('#enviarInv'), m = $('#invMsg');
+    const itens = IF.itens.filter(i => i.material.trim());
+    IF.itens.forEach(i => i.falta = !!i.material.trim() && (i.qtd === '' || !i.estado));
+    const faltam = IF.itens.filter(i => i.falta);
+    if (!IF.quem.trim()) return desenharInv('Informe seu nome.');
+    if (!itens.length) return desenharInv('Inclua pelo menos um material.');
+    if (faltam.length) { desenharInv('Falta quantidade ou estado em ' + faltam.length + ' item(ns), marcados em vermelho: ' + faltam.map(i => i.material).join(', ') + '.'); const f = document.querySelector('.inv.falta'); if (f) f.scrollIntoView({ block: 'center' }); return; }
+    b.disabled = true; m.className = 'msg'; m.textContent = 'Enviando…';
+    try {
+      const r = await call('salvarInventario', { pin: LS.get('pin'), cliente: k, quem: IF.quem.trim(), itens: itens.map(i => ({ material: i.material.trim(), qtd: i.qtd, unidade: i.unidade, estado: i.estado, obs: i.obs })) });
+      INV.locais[k].atual = { enviado: r.enviado, quem: IF.quem.trim(), itens: itens.map(i => ({ ...i })), link: r.link };
+      IF.origem = 'atual'; marcarInv();
+      desenharInv(r.aviso || 'Inventário enviado. Obrigado!', !r.aviso);
+    } catch (e) {
+      if (/PIN/.test(e.message)) { LS.del('pin'); return telaPin(e.message); }
+      b.disabled = false; m.className = 'msg erro'; m.textContent = 'Não enviou: ' + e.message;
+    }
+  };
+}
+function ehGeral() { return PERM.length === Object.keys(CFG.clientes).length; }
+
 // ---------- início ----------
 async function iniciar() {
   try { CFG = await call('getConfig'); }
@@ -571,7 +683,7 @@ async function iniciar() {
   catch (e) { LS.del('pin'); return telaPin(/PIN/.test(e.message) ? 'O PIN deste celular mudou. Digite o novo PIN.' : e.message); }
   novoForm(false);
   GESTOR ? telaPainel() : render();
-  carregarDuvidas();
+  carregarDuvidas(); carregarInventario();
 }
 if ((window.google && google.script) || window.OA_API) iniciar();
 else { const s = document.createElement('script'); s.src = 'simulador_local.js'; s.onload = iniciar; document.head.appendChild(s); }

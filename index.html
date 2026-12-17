@@ -144,6 +144,10 @@
   @keyframes brilho { from { background-position:200% 0 } to { background-position:-200% 0 } }
   .aviso-topo { position:fixed; left:50%; transform:translateX(-50%); bottom:84px; z-index:9; background:#1c2430; color:#fff; border-radius:10px; padding:10px 14px; font-size:14px; box-shadow:0 4px 16px rgba(0,0,0,.25); }
   .aviso-topo button { margin-left:8px; font:inherit; font-weight:700; color:#1c2430; background:#fff; border:0; border-radius:8px; padding:8px 12px; }
+  #nav .in.seis button { font-size:10px; letter-spacing:-.3px; padding-left:0; padding-right:0; }
+  .wa-fotos { display:grid; grid-template-columns:repeat(auto-fill,minmax(88px,1fr)); gap:6px; margin-top:8px; }
+  .wa-ft { aspect-ratio:1; border:1px solid var(--borda); border-radius:8px; background:#eef1f5; padding:0; overflow:hidden; display:flex; align-items:center; justify-content:center; font-size:22px; }
+  .wa-ft img { width:100%; height:100%; object-fit:cover; display:block; }
   .lembrete { border-left:4px solid var(--verm); } .lembrete.ok { border-left-color:var(--amar); }
 </style>
 <title>OA Campo – Oliveira Alpinismo</title>
@@ -245,7 +249,7 @@ function novoForm(manter) {
 // ---------- telas ----------
 // ---------- entrada, saída e validade do PIN ----------
 const APARELHO = LS.get('aparelho') || (() => { const a = Math.random().toString(36).slice(2) + Date.now().toString(36); LS.set('aparelho', a); return a; })();
-const SELECOES = ['cliente', 'painel_cli', 'cr_cli', 'sub_mat', 'ped_cli', 'inv_cli'];
+const SELECOES = ['cliente', 'painel_cli', 'cr_cli', 'sub_mat', 'ped_cli', 'inv_cli', 'wa_cli'];
 function aplicarPerfil(r, pin) {
   PERM = r.locais; GESTOR = r.gestor; NOME = r.nome || ''; GERAL = !!r.geral;
   LS.set('pin', pin); LS.set('pin_uso', String(Date.now())); LS.set('pin_expira', String(r.expira_dias || 30));
@@ -800,7 +804,7 @@ function desenharPainel(P) {
 // Navegação: barra fixa no pé da tela (sempre visível; o cabeçalho não cobre mais as abas ao rolar).
 function abas(ativa) {
   const b = (k, ic, t, extra) => `<button class="${ativa === k ? 'on' : ''}" data-aba="${k}" aria-label="${t}"><span class="ic">${ic}</span>${t}${extra || ''}</button>`;
-  $('#nav').innerHTML = `<div class="in">${GESTOR ? b('painel', '📊', 'Painel') : ''}${b('lancar', '✏️', 'Lançar')}${b('crono', '📅', 'Cronograma')}${b('inventario', '📦', 'Material', '<span class="badge" id="ninv">' + NINV + '</span>')}${b('duvidas', '❓', 'Dúvidas', '<span class="badge" id="nduv">' + NDUV + '</span>')}</div>`;
+  $('#nav').innerHTML = `<div class="in ${GESTOR ? 'seis' : ''}">${GESTOR ? b('painel', '📊', 'Painel') : ''}${b('lancar', '✏️', 'Lançar')}${b('crono', '📅', 'Cronograma')}${b('inventario', '📦', 'Material', '<span class="badge" id="ninv">' + NINV + '</span>')}${b('wa', '💬', 'Grupo')}${b('duvidas', '❓', 'Dúvidas', '<span class="badge" id="nduv">' + NDUV + '</span>')}</div>`;
   $('#nav').classList.remove('oculto');
   return '';
 }
@@ -811,6 +815,7 @@ function ligarAbas() {
     else if (k === 'inventario' && LS.get('sub_mat') === 'pedido') telaPedido();
     else if (k === 'crono') telaCrono();
     else if (k === 'duvidas') telaDuvidas();
+    else if (k === 'wa') telaWa();
     else if (k === 'inventario') telaInventario();
     else { faixa(); if (!F) novoForm(false); render(); window.scrollTo(0, 0); }
   });
@@ -1331,6 +1336,55 @@ function marcarHoje() {
   if (L.pedido_aprovado) partes.push(`📦 Pedido de material aprovado. Quando o material chegar, <a href="#" id="irEntrega">marque como entregue</a>.`);
   el.innerHTML = partes.length ? `<div class="card lembrete ${!L.lancados && hora >= 15 ? '' : 'ok'}">${partes.join('<div style="height:8px"></div>')}</div>` : '';
   const ie = $('#irEntrega'); if (ie) ie.onclick = e => { e.preventDefault(); LS.set('sub_mat', 'pedido'); PF = null; telaPedido(k); };
+}
+// ---------- grupo do WhatsApp do contrato (fonte complementar: só leitura nesta tela) ----------
+let WA = null, WAK = '', WAD = '';
+async function telaWa(k, data) {
+  $('#barra').classList.add('oculto'); faixa('Mensagens do grupo do WhatsApp'); window.scrollTo(0, 0); abas('wa'); ligarAbas();
+  WAK = k || WAK || (F && PERM.includes(F.cliente) ? F.cliente : '') || (PERM.length === 1 ? PERM[0] : '') || LS.get('wa_cli') || '';
+  if (!PERM.includes(WAK)) WAK = PERM.length === 1 ? PERM[0] : '';
+  WAD = data || WAD || hoje();
+  if (!WAK) { WA = null; return desenharWa(); }
+  LS.set('wa_cli', WAK);
+  $('#app').innerHTML = cabWa() + esqueleto(3); ligarCabWa();
+  const kk = WAK, dd = WAD;
+  await comCache('wa_' + kk + '_' + dd, () => call('waDia', LS.get('pin'), kk, dd), r => { WA = r; desenharWa(); },
+    e => { $('#app').innerHTML = cabWa() + `<div class="card msg erro">Não consegui carregar: ${esc(e.message)}</div>`; ligarCabWa(); });
+}
+function cabWa() {
+  const dia = new Date(WAD + 'T12:00'), sem = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'][dia.getDay()];
+  return `<div class="card"><h2>Grupo do WhatsApp</h2>
+    <div class="dica" style="margin-top:-4px">O que a equipe mandou no grupo do contrato. Serve de complemento: o lançamento oficial continua sendo o do app.</div>
+    ${PERM.length > 1 ? `<div class="seg" style="margin:10px 0">${PERM.map(c => `<button class="chip ${WAK === c ? 'on' : ''}" data-wacli="${c}">${esc(nomeCurto(c))}</button>`).join('')}</div>` : ''}
+    <div class="semnav"><button class="chip" data-wadia="-1" aria-label="Dia anterior">‹</button><div><b>${sem} ${dm(WAD)}</b>${WAD === hoje() ? '<div class="dica" style="margin:0">hoje</div>' : `<div class="dica" style="margin:0"><a href="#" data-wadia="0">ir para hoje</a></div>`}</div><button class="chip" data-wadia="1" aria-label="Próximo dia" ${WAD >= hoje() ? 'disabled' : ''}>›</button></div></div>`;
+}
+function ligarCabWa() {
+  document.querySelectorAll('[data-wacli]').forEach(b => b.onclick = () => telaWa(b.dataset.wacli, WAD));
+  document.querySelectorAll('[data-wadia]').forEach(b => b.onclick = e => { e.preventDefault(); const n = +b.dataset.wadia; telaWa(WAK, n ? somaDias(WAD, n) : hoje()); });
+}
+function desenharWa() {
+  if (!WAK || !WA) { $('#app').innerHTML = cabWa() + '<div class="card dica">Escolha o contrato.</div>'; ligarCabWa(); return; }
+  const ms = WA.mensagens, nf = ms.reduce((n, m) => n + m.fotos.length, 0);
+  const diasMes = Object.keys(WA.dias).sort();
+  const msg = m => `<div class="card wa-msg"><div class="m"><b>${esc(m.hora)}</b> · ${esc(m.autor || 'sem nome')}${WA.grupos.length > 1 ? ' · ' + esc(m.grupo) : ''}</div>
+      ${m.texto ? `<div class="linha" style="white-space:pre-wrap">${esc(String(m.texto).replace(/ \/ /g, '\n'))}</div>` : ''}
+      ${m.fotos.length ? `<div class="wa-fotos">${m.fotos.map(id => `<button class="wa-ft" data-waft="${esc(id)}" aria-label="Abrir foto"><span>📷</span></button>`).join('')}</div>` : ''}
+      ${m.edicoes.length ? `<div class="m" style="color:var(--amar)">✎ ${m.edicoes.map(esc).join('<br>')}</div>` : ''}
+      ${m.lancamento ? `<div class="m">↳ vinculada ao lançamento ${esc(m.lancamento)}</div>` : ''}</div>`;
+  $('#app').innerHTML = cabWa() + `<div class="card"><div class="linha"><b>${ms.length}</b> mensagem(ns) · <b>${nf}</b> foto(s) em ${dm(WAD)}</div>
+      <div class="dica">${WA.ultima_coleta ? 'Última coleta dos grupos: ' + dm(WA.ultima_coleta.slice(0, 10)) + ' às ' + WA.ultima_coleta.slice(11) + '.' : 'Ainda não houve coleta deste grupo.'}</div>
+      ${diasMes.length ? `<div class="chips" style="margin-top:8px">${diasMes.map(d => `<button class="chip ${d === WAD ? 'on' : ''}" data-wair="${d}">${dm(d)} (${WA.dias[d]})</button>`).join('')}</div>` : ''}</div>
+    ${ms.length ? ms.map(msg).join('') : '<div class="card dica">Nenhuma mensagem coletada neste dia.</div>'}`;
+  ligarCabWa();
+  document.querySelectorAll('[data-wair]').forEach(b => b.onclick = () => telaWa(WAK, b.dataset.wair));
+  // miniaturas sob demanda (só as que aparecem na tela)
+  const obs = new IntersectionObserver(es => es.forEach(async en => {
+    if (!en.isIntersecting) return; obs.unobserve(en.target);
+    const b = en.target, id = b.dataset.waft, ck = 'waft_' + id;
+    try { const b64 = CACHE.get(ck) || await call('waFoto', LS.get('pin'), WAK, id); try { CACHE.set(ck, b64); } catch (e) { } b.innerHTML = `<img src="data:image/jpeg;base64,${b64}" alt="">`; }
+    catch (e) { b.innerHTML = '<span>⚠</span>'; }
+  }), { rootMargin: '200px' });
+  document.querySelectorAll('[data-waft]').forEach(b => { obs.observe(b); b.onclick = () => window.open('https://drive.google.com/file/d/' + b.dataset.waft, '_blank', 'noopener'); });
 }
 function abrirApp() {
   novoForm(false);

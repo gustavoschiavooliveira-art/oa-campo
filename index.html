@@ -709,8 +709,7 @@ function desenharPainel(P) {
     const pend = (r.frentes_em_aberto || []), duv = (r.duvidas || []).length;
     const pm = a.pedido_material;
     const iv = a.inventario, ivAtraso = !iv && hj > P.inv_prazo, est = a.estoque || iv;
-    const baixos = est ? est.itens.filter(i => ['baixo', 'critico'].includes(sitInv(i.tem, i.minimo))) : [];
-    const npend = pend.length + (a.falta_foto ? 1 : 0) + a.problemas.length + (a.nao_processados ? 1 : 0) + (duv ? 1 : 0) + (iv ? 0 : 1) + (baixos.length ? 1 : 0);
+    const npend = pend.length + (a.falta_foto ? 1 : 0) + a.problemas.length + (a.nao_processados ? 1 : 0) + (duv ? 1 : 0) + (iv ? 0 : 1);
     return `<div class="card cli"><h2>${esc(P.nomes[k])}<small>${r.ultimo_dia ? 'relatório até ' + dm(r.ultimo_dia) : 'sem relatório no mês'}</small></h2>
       <div class="mini"><span><b>${r.dias_trabalhados || 0}</b>dias</span><span><b>${r.frentes || 0}</b>frentes</span><span class="${ps.length ? 'al' : ''}"><b>${ps.length}</b>pedidos</span><span class="${npend ? 'al' : ''}"><b>${npend}</b>pendências</span></div>
       ${equipeHtml(k, a)}
@@ -738,11 +737,9 @@ function desenharPainel(P) {
       ${a.nao_processados ? `<div class="item"><span class="tag c">APP</span>${a.nao_processados} lançamento(s) do app ainda não entraram no relatório<div class="m">entram no relatório no dia útil seguinte</div></div>` : ''}
       ${duv ? `<div class="item"><span class="tag">DÚVIDA</span><a href="#" data-irduv="${k}">${duv} dúvida(s) no relatório${DUV ? ' · ' + DUV.filter(d => d.cliente === k && !d.respostas.length).length + ' sem resposta' : ''} – responder</a></div>` : ''}
       ${iv ? '' : `<div class="item ${ivAtraso ? 'alto' : ''}"><span class="tag ${ivAtraso ? 'v' : ''}">INVENTÁRIO</span>Inventário de ${MESES[+P.inv_mes.slice(5) - 1]} ${ivAtraso ? 'atrasado' : 'ainda não salvo'}<div class="m">prazo até ${dm(P.inv_prazo)}</div></div>`}
-      ${baixos.length ? `<div class="item alto"><span class="tag v">⚠ ESTOQUE</span>${baixos.length} item(ns) abaixo do estoque mínimo</div>` : ''}
       <div class="sec">Estoque de material consumível</div>
       ${est ? `<div class="linha">Último inventário: <b>${dm(est.enviado.slice(0, 10))}/${est.enviado.slice(2, 4)}</b> por ${esc(est.quem)} · ${est.itens.length} itens${iv && iv.link ? ` · <a href="${esc(iv.link)}" target="_blank" rel="noopener">Abrir no Drive</a>` : ''}</div>
-        ${baixos.length ? `<div class="item alto"><span class="tag v">⚠ ESTOQUE</span>${baixos.length} item(ns) abaixo do mínimo: ${baixos.map(i => `${esc(i.material)} (${esc(i.tem)}/${esc(i.minimo)}${esc(UN(i.unidade))})`).join(', ')}</div>` : '<div class="item ok"><span class="tag ok">✓ OK</span>Nenhum item abaixo do mínimo</div>'}
-        <details><summary>Ver o estoque (${est.itens.length} itens)</summary><ul>${est.itens.map(i => { const s2 = sitInv(i.tem, i.minimo); return `<li>${esc(i.material)}: <b>${esc(i.tem)}${esc(UN(i.unidade))}</b>${+i.minimo > 0 ? ` · mín. ${esc(i.minimo)}` : ''}${s2 && s2 !== 'ok' ? ` · <b style="color:${s2 === 'critico' ? 'var(--verm)' : 'var(--amar)'}">${SIT_TXT[s2]}</b>` : ''}</li>`; }).join('')}</ul></details>`
+        <details><summary>Ver o estoque (${est.itens.length} itens)</summary><ul>${est.itens.map(i => `<li>${esc(i.material)}: <b>${esc(i.tem)}${esc(UN(i.unidade))}</b></li>`).join('')}</ul></details>`
         : '<div class="dica">Nenhum inventário salvo ainda.</div>'}
       <div class="sec">Pedido de material</div>
       ${pm ? `<div class="item ${pm.status === 'entregue' ? 'ok' : pm.status === 'enviado' ? 'alto' : ''}"><span class="tag st-${pm.status}">${ST_PED[pm.status]}</span>${mesExt(pm.mes)} · ${pm.itens.filter(i => +i.qtd > 0).length} itens
@@ -940,12 +937,6 @@ function marcarInv() {
 }
 const UN = u => u ? ' ' + u : '';
 const numStr = v => v === '' || v === null || v === undefined ? '' : String(v);
-// situação do item: crítico (zerado ou até a metade do mínimo), abaixo do mínimo ou ok; sempre com texto e ícone, não só cor
-function sitInv(tem, min) {
-  if (tem === '' || tem === null || tem === undefined || !(+min > 0)) return '';
-  return +tem >= +min ? 'ok' : +tem <= +min / 2 ? 'critico' : 'baixo';
-}
-const SIT_TXT = { ok: '✓ Estoque ok', baixo: '⚠ Abaixo do mínimo', critico: '⛔ Crítico (muito abaixo do mínimo)' };
 function passadoDe(k) { const m = {}, a = (INV.locais[k] || {}).anterior; (a ? a.itens : []).forEach(i => m[String(i.material).trim().toLowerCase()] = i.tem); return m; }
 function ultimoInv(k) { const L = INV.locais[k] || {}; return L.atual || L.anterior || null; }
 function novoInv(k) {
@@ -954,8 +945,8 @@ function novoInv(k) {
   const r = JSON.parse(LS.get('rasc_inv_' + k) || 'null');
   if (r && r.mes === INV.mes && (!L.atual || r.salvo > L.atual.enviado)) { IF = { ...r.IF, retomado: r.salvo }; return; }
   IF = { cliente: k, quem: LS.get('responsavel') || NOME || '', obs: L.atual ? (L.atual.obs || '') : '',
-    itens: base ? base.itens.map(i => ({ material: i.material, unidade: i.unidade || '', minimo: i.minimo || 0, tem: L.atual ? numStr(i.tem) : '' }))
-                : (L.base || []).map(([m, u, mn]) => ({ material: m, unidade: u || '', minimo: mn || 0, tem: '' })) };
+    itens: base ? base.itens.map(i => ({ material: i.material, unidade: i.unidade || '', tem: L.atual ? numStr(i.tem) : '' }))
+                : (L.base || []).map(([m, u]) => ({ material: m, unidade: u || '', tem: '' })) };
 }
 async function telaInventario(k) {
   $('#barra').classList.add('oculto'); faixa('Inventário de material consumível'); window.scrollTo(0, 0);
@@ -969,33 +960,29 @@ async function telaInventario(k) {
   desenharInv();
 }
 function itemInvHtml(i, n, passado) {
-  const p = passado[String(i.material).trim().toLowerCase()], st = sitInv(i.tem, i.minimo);
-  return `<div class="inv ${i.falta ? 'falta' : ''} ${st ? 's-' + st : ''}" id="inv${n}">
+  const p = passado[String(i.material).trim().toLowerCase()];
+  return `<div class="inv ${i.falta ? 'falta' : ''}" id="inv${n}">
       <div class="top">${i.novo ? `<input type="text" data-if="material" data-i="${n}" value="${esc(i.material)}" placeholder="Nome do material (ex.: fita adesiva azul)">` : `<div class="nm">${esc(i.material)}</div>`}
         <button data-rmi="${n}" title="Tirar da lista" aria-label="Tirar da lista">×</button></div>
-      <div class="info">Mês passado: <b>${p === undefined || p === '' ? '--' : esc(p) + esc(UN(i.unidade))}</b> · Mínimo: ${GESTOR
-        ? `<input type="number" inputmode="decimal" min="0" step="any" data-if="minimo" data-i="${n}" value="${esc(numStr(i.minimo))}" aria-label="Estoque mínimo">${esc(UN(i.unidade))}`
-        : `<b>${+i.minimo > 0 ? esc(i.minimo) + esc(UN(i.unidade)) : 'sem mínimo'}</b>`}</div>
+      <div class="info">Mês passado: <b>${p === undefined || p === '' ? '--' : esc(p) + esc(UN(i.unidade))}</b></div>
       <div class="qtd"><button data-menos="${n}" aria-label="Diminuir">−</button>
         <input type="number" inputmode="decimal" min="0" step="any" data-if="tem" data-i="${n}" value="${esc(numStr(i.tem))}" placeholder="Quanto tem?" aria-label="Quantidade em estoque">
         <button data-mais="${n}" aria-label="Aumentar">+</button>
         <span class="un">${i.novo ? `<input type="text" data-if="unidade" data-i="${n}" value="${esc(i.unidade)}" placeholder="un., L, par">` : esc(i.unidade || 'un.')}</span></div>
-      <div class="sit ${st}" id="sit${n}">${i.falta ? '<span style="color:var(--verm)">Falta a quantidade</span>' : st ? SIT_TXT[st] + (st !== 'ok' ? ` (faltam ${+(i.minimo - i.tem).toFixed(2)}${esc(UN(i.unidade))} para o mínimo)` : '') : ''}</div></div>`;
+      <div class="sit" id="sit${n}">${i.falta ? '<span style="color:var(--verm)">Falta a quantidade</span>' : ''}</div></div>`;
 }
 function guardarRascInv() { if (IF && IF.cliente) LS.set('rasc_inv_' + IF.cliente, JSON.stringify({ mes: INV.mes, salvo: new Date().toISOString().replace('T', ' ').slice(0, 16), IF: { ...IF, retomado: undefined } })); }
 function atualizarItemInv(n) { // depois de +/− ou digitar: troca só a situação do item, sem redesenhar a tela
   guardarRascInv();
-  const i = IF.itens[n], st = sitInv(i.tem, i.minimo), box = $('#inv' + n), el = $('#sit' + n);
+  const box = $('#inv' + n), el = $('#sit' + n);
   if (!box) return;
-  i.falta = false; box.className = 'inv' + (st ? ' s-' + st : '');
-  el.className = 'sit ' + st; el.textContent = st ? SIT_TXT[st] + (st !== 'ok' ? ` (faltam ${+(i.minimo - i.tem).toFixed(2)}${UN(i.unidade)} para o mínimo)` : '') : '';
+  IF.itens[n].falta = false; box.className = 'inv'; el.textContent = '';
   resumoInv();
 }
 function resumoInv() {
   const el = $('#resumoInv'); if (!el || !IF) return;
-  const sts = IF.itens.filter(i => i.material.trim()).map(i => sitInv(i.tem, i.minimo));
-  const nb = sts.filter(x => x === 'baixo').length, nc = sts.filter(x => x === 'critico').length, nv = IF.itens.filter(i => i.material.trim() && numStr(i.tem) === '').length;
-  el.innerHTML = `${nc ? `<span class="tag v">⛔ ${nc} crítico(s)</span>` : ''}${nb ? `<span class="tag">⚠ ${nb} abaixo do mínimo</span>` : ''}${nv ? `<span class="tag c">${nv} sem quantidade</span>` : ''}${!nb && !nc && !nv ? '<span class="tag ok">✓ tudo acima do mínimo</span>' : ''}`;
+  const tot = IF.itens.filter(i => i.material.trim()).length, nv = IF.itens.filter(i => i.material.trim() && numStr(i.tem) === '').length;
+  el.innerHTML = nv ? `<span class="tag c">${tot - nv} de ${tot} contados · ${nv} sem quantidade</span>` : `<span class="tag ok">✓ ${tot} itens contados</span>`;
 }
 function desenharInv(msg, ok) {
   const k = IF && IF.cliente, L = k ? INV.locais[k] : null, atraso = hoje() > INV.prazo;
@@ -1026,13 +1013,13 @@ function desenharInv(msg, ok) {
   const dr = $('#descRascInv'); if (dr) dr.onclick = e => { e.preventDefault(); LS.del('rasc_inv_' + k); novoInv(k); IF.retomado = null; desenharInv(); };
   document.querySelectorAll('[data-if]').forEach(el => el.oninput = () => {
     const n = +el.dataset.i; IF.itens[n][el.dataset.if] = el.value;
-    if (el.dataset.if === 'tem' || el.dataset.if === 'minimo') atualizarItemInv(n);
+    if (el.dataset.if === 'tem') atualizarItemInv(n);
   });
   const passo = (n, d) => { const i = IF.itens[n], v = Math.max(0, (+i.tem || 0) + d); i.tem = String(+v.toFixed(2)); document.querySelector(`[data-if="tem"][data-i="${n}"]`).value = i.tem; atualizarItemInv(n); };
   document.querySelectorAll('[data-mais]').forEach(b => b.onclick = () => passo(+b.dataset.mais, 1));
   document.querySelectorAll('[data-menos]').forEach(b => b.onclick = () => passo(+b.dataset.menos, -1));
   document.querySelectorAll('[data-rmi]').forEach(b => b.onclick = () => { const n = +b.dataset.rmi; if (!confirm('Tirar "' + (IF.itens[n].material || 'este item') + '" da lista?')) return; IF.itens.splice(n, 1); const y = window.scrollY; desenharInv(); window.scrollTo(0, y); });
-  $('#maisItem').onclick = () => { IF.itens.push({ material: '', unidade: 'un.', minimo: 0, tem: '', novo: true }); const y = window.scrollY; desenharInv(); window.scrollTo(0, y); const l = document.querySelectorAll('[data-if="material"]'); l[l.length - 1].focus(); };
+  $('#maisItem').onclick = () => { IF.itens.push({ material: '', unidade: 'un.', tem: '', novo: true }); const y = window.scrollY; desenharInv(); window.scrollTo(0, y); const l = document.querySelectorAll('[data-if="material"]'); l[l.length - 1].focus(); };
   $('#invQuem').oninput = e => { IF.quem = e.target.value; LS.set('responsavel', e.target.value.trim()); };
   $('#invObs').oninput = e => { IF.obs = e.target.value; };
   $('#enviarInv').onclick = async () => {
@@ -1045,7 +1032,7 @@ function desenharInv(msg, ok) {
     if (faltam.length) { desenharInv('Falta a quantidade em ' + faltam.length + ' item(ns), marcados em vermelho: ' + faltam.map(i => i.material).join(', ') + '. Se não tem nenhum, coloque 0.'); const f = document.querySelector('.inv.falta'); if (f) f.scrollIntoView({ block: 'center' }); return; }
     b.disabled = true; m.className = 'msg'; m.textContent = 'Salvando…';
     try {
-      const r = await call('salvarInventario', { pin: LS.get('pin'), cliente: k, quem: IF.quem.trim(), obs: (IF.obs || '').trim(), itens: itens.map(i => ({ material: i.material.trim(), unidade: i.unidade, minimo: i.minimo, tem: i.tem })) });
+      const r = await call('salvarInventario', { pin: LS.get('pin'), cliente: k, quem: IF.quem.trim(), obs: (IF.obs || '').trim(), itens: itens.map(i => ({ material: i.material.trim(), unidade: i.unidade, tem: i.tem })) });
       INV.locais[k].atual = { enviado: r.enviado, quem: IF.quem.trim(), obs: (IF.obs || '').trim(), itens: r.itens || itens.map(i => ({ ...i })), link: r.link };
       LS.del('rasc_inv_' + k); novoInv(k); marcarInv();
       desenharInv(r.aviso || 'Inventário salvo. Obrigado!', !r.aviso);
@@ -1068,19 +1055,18 @@ function ligarSubMat() {
 }
 const mesExt = m => MESES[+m.slice(5) - 1] + '/' + m.slice(0, 4);
 async function carregarPedidos() { try { PED = await call('pedidos', LS.get('pin')); CACHE.set('pedidos', PED); return PED; } catch (e) { return (PED = PED || CACHE.get('pedidos')); } }
-// pedido aberto do contrato (rascunho ou enviado) ou um novo, sugerido pelo estoque: mínimo − estoque atual, nunca negativo
+// pedido aberto do contrato (rascunho ou enviado) ou um novo com a lista de material em 0 (sem estoque mínimo, não há sugestão automática)
 function novoPedido(k, forcarNovo) {
   const L = PED.locais[k], aberto = !forcarNovo && L.pedidos.find(p => ['rascunho', 'enviado', 'aprovado'].includes(p.status));
   const est = {}; (L.estoque ? L.estoque.itens : []).forEach(i => est[String(i.material).trim().toLowerCase()] = i);
-  const lista = L.estoque ? L.estoque.itens.map(i => [i.material, i.unidade, i.minimo]) : L.base;
-  const info = (m, u, mn) => { const e = est[String(m).trim().toLowerCase()]; const tem = e ? +e.tem || 0 : null; const min = e ? +e.minimo || 0 : +mn || 0;
-    return { tem, min, sug: tem === null ? min : Math.max(0, +(min - tem).toFixed(2)) }; };
+  const lista = L.estoque ? L.estoque.itens.map(i => [i.material, i.unidade]) : L.base;
+  const info = m => { const e = est[String(m).trim().toLowerCase()]; return { tem: e ? +e.tem || 0 : null }; };
   if (aberto) {
     PF = { cliente: k, id: aberto.id, mes: aberto.mes, status: aberto.status, obs: aberto.obs || '', quem: LS.get('responsavel') || NOME || '', hist: aberto.hist,
       itens: aberto.itens.map(i => ({ material: i.material, unidade: i.unidade, qtd: String(i.qtd), ...info(i.material, i.unidade, 0) })) };
     lista.forEach(([m, u, mn]) => { if (!PF.itens.some(i => i.material.toLowerCase() === String(m).toLowerCase())) PF.itens.push({ material: m, unidade: u, qtd: '0', ...info(m, u, mn) }); });
   } else PF = { cliente: k, id: '', mes: PED.mes_ref, status: 'novo', obs: '', quem: LS.get('responsavel') || NOME || '', hist: [],
-      itens: lista.map(([m, u, mn]) => { const x = info(m, u, mn); return { material: m, unidade: u, qtd: String(x.sug), ...x }; }) };
+      itens: lista.map(([m, u]) => ({ material: m, unidade: u, qtd: '0', ...info(m) })) };
 }
 function textoPedido(p, k) {
   const itens = p.itens.filter(i => +i.qtd > 0);
@@ -1107,17 +1093,17 @@ function desenharPedido(msg, ok) {
   const linhaItem = (i, n) => `<div class="ped-it ${+i.qtd > 0 ? '' : 'zero'}" id="pi${n}">
       <div class="top" style="display:flex;gap:6px;align-items:center">${i.novo ? `<input type="text" data-pf="material" data-i="${n}" value="${esc(i.material)}" placeholder="Nome do material">` : `<b style="flex:1">${esc(i.material)}</b>`}
         ${editavel ? `<button class="chip" style="width:44px;height:44px;padding:0" data-prm="${n}" aria-label="Tirar">×</button>` : ''}</div>
-      <div class="info">${i.tem === null || i.tem === undefined ? 'Sem estoque registrado' : `Estoque: <b>${esc(i.tem)}${esc(UN(i.unidade))}</b>`} · Mínimo: <b>${+i.min > 0 ? esc(i.min) : '--'}</b> · Sugerido: <b>${esc(i.sug || 0)}</b></div>
+      <div class="info">${i.tem === null || i.tem === undefined ? 'Sem estoque registrado' : `Em estoque: <b>${esc(i.tem)}${esc(UN(i.unidade))}</b>`}</div>
       ${editavel ? `<div class="qtd"><button data-pmenos="${n}" aria-label="Diminuir">−</button><input type="number" inputmode="decimal" min="0" step="any" data-pf="qtd" data-i="${n}" value="${esc(i.qtd)}" aria-label="Quantidade a pedir"><button data-pmais="${n}" aria-label="Aumentar">+</button>
         <span class="un">${i.novo ? `<input type="text" data-pf="unidade" data-i="${n}" value="${esc(i.unidade)}" placeholder="un., L">` : esc(i.unidade || 'un.')}</span></div>`
         : `<div class="linha">Pedido: <b>${+i.qtd}${esc(UN(i.unidade))}</b>${i.entregue !== undefined ? ' · entregue: <b>' + i.entregue + '</b>' : ''}</div>`}</div>`;
   const visiveis = PF ? PF.itens.map((i, n) => [i, n]).filter(([i]) => editavel || +i.qtd > 0) : [];
   $('#app').innerHTML = `${abas('inventario')}${subMat('pedido')}
     <div class="card"><h2>Pedido de material</h2>
-      <div class="dica" style="margin-top:-4px">No fim do mês, monte a lista de material para o mês seguinte. A quantidade já vem sugerida (mínimo − estoque atual); ajuste item a item.</div>
+      <div class="dica" style="margin-top:-4px">No fim do mês, monte a lista de material para o mês seguinte: veja quanto tem em estoque e coloque quanto precisa pedir de cada item.</div>
       ${PERM.length > 1 ? `<label class="l req" style="margin-top:10px">Contrato</label><div class="seg">${PERM.map(c => `<button class="chip ${k === c ? 'on' : ''}" data-pcl="${c}">${esc(nomeCurto(c))}</button>`).join('')}</div>` : ''}
       ${PF ? `<div class="linha" style="margin-top:8px">Mês de referência: <b>${mesExt(PF.mes)}</b> · <span class="tag st-${PF.status === 'novo' ? 'rascunho' : PF.status}">${PF.status === 'novo' ? '✎ NOVO' : ST_PED[PF.status]}</span></div>
-        ${L.estoque ? `<div class="dica">Estoque de ${dm(L.estoque.enviado.slice(0, 10))} (${L.estoque.origem === 'entrega' ? 'depois de uma entrega' : 'inventário'}).</div>` : '<div class="dica">Ainda não há inventário deste contrato: a sugestão usa o mínimo.</div>'}` : ''}</div>
+        ${L.estoque ? `<div class="dica">Estoque de ${dm(L.estoque.enviado.slice(0, 10))} (${L.estoque.origem === 'entrega' ? 'depois de uma entrega' : 'inventário'}).</div>` : '<div class="dica">Ainda não há inventário deste contrato.</div>'}` : ''}</div>
     ${PF ? `<div class="card"><h2>Itens</h2>
       ${visiveis.map(([i, n]) => linhaItem(i, n)).join('')}
       ${editavel ? '<button class="btn sec" id="maisPed">+ Adicionar outro material</button>' : ''}</div>
@@ -1247,7 +1233,7 @@ function desenharCrono(msg, ok) {
       ${CR.gestor ? `<button class="btn sec" id="editarCr">${R.total ? 'Editar o cronograma' : 'Montar o cronograma da semana'}</button>` : ''}</div>
     ${dias ? `<div class="card"><h2>Dia a dia</h2>${dias}</div>` : ''}
     <div class="card"><h2>Material do contrato</h2>
-      <div class="linha">${E ? `Estoque de ${dm(E.enviado.slice(0, 10))}: ${E.itens} itens · ${E.baixos.length ? `<b style="color:var(--verm)">⚠ ${E.baixos.length} abaixo do mínimo</b> (${E.baixos.map(esc).join(', ')})` : '✓ nenhum abaixo do mínimo'}` : 'Nenhum inventário ainda.'}</div>
+      <div class="linha">${E ? `Estoque de ${dm(E.enviado.slice(0, 10))}: ${E.itens} itens` : 'Nenhum inventário ainda.'}</div>
       <div class="linha">${P ? `Pedido de ${mesExt(P.mes)}: <span class="tag st-${P.status}">${ST_PED[P.status]}</span> ${P.itens} itens` : 'Nenhum pedido de material ainda.'}</div>
       <div class="acoes" style="grid-template-columns:1fr 1fr"><button class="btn sec" id="crEst">Ver estoque</button><button class="btn sec" id="crPed">Ver pedido</button></div></div>
     <div class="msg ${ok ? 'ok' : 'erro'}">${msg ? esc(msg) : ''}</div>`;

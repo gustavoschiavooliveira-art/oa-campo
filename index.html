@@ -300,7 +300,7 @@ function render() {
       <label>🖼️ Galeria<input type="file" accept="image/*" multiple data-add="${tipo}"></label></div></div>`;
   const abd = c && c.fotos === 'abd';
   $('#app').innerHTML = `${abas('lancar')}${NOME ? `<div class="card" style="padding:10px 14px"><b>Olá, ${esc(NOME)}!</b> <span class="dica">Lance aqui as atividades do dia.</span></div>` : ''}
-  <div id="avisoRasc"></div><div id="avisoInv"></div>
+  <div id="avisoRasc"></div><div id="avisoHoje"></div><div id="avisoInv"></div>
   <div class="card"><h2>Onde e quando</h2>
     <label class="l req">Cliente</label>
     <div class="seg">${Object.entries(CFG.clientes).filter(([k]) => PERM.includes(k)).map(([k, v]) => `<button class="chip ${F.cliente === k ? 'on' : ''}" data-cli="${k}">${esc(v.nome.replace(/^Shopping /, '').replace(/ Grand Rio$/, ''))}</button>`).join('')}</div>
@@ -353,7 +353,7 @@ function render() {
   </div>` : '<div class="card dica">Escolha o cliente para continuar.</div>'}
   <div class="dica" style="text-align:center"><a href="#" id="irMeus">Meus lançamentos</a> · ${GESTOR ? '<a href="#" id="irPainel">Painel do gestor</a> · ' : ''}PIN salvo neste celular · <a href="#" id="sair">sair / trocar PIN</a></div>`;
   $('#barra').classList.toggle('oculto', !c);
-  ligar(); ligarAbas(); marcarInv(); verRascunho(); guardarRascunho();
+  ligar(); ligarAbas(); marcarInv(); marcarHoje(); verRascunho(); guardarRascunho();
 }
 
 function ligar() {
@@ -571,7 +571,7 @@ async function enviarAgora() {
   try {
     const r = await enviarDados(F, pin, t => msg.textContent = t);
     if (r.repetidas) { render(); const m = $('#msg'); m.className = 'msg erro'; m.textContent = `${r.repetidas} foto(s) já tinham sido enviadas antes (marcadas em vermelho). Tire do lançamento e mande fotos de hoje.`; return; }
-    guardarMeu(r.id, F); DB.del('rascunho'); telaOk(r.id);
+    guardarMeu(r.id, F); DB.del('rascunho'); telaOk(r.id); carregarLembretes();
   } catch (e) {
     if (/PIN/.test(e.message)) { LS.del('pin'); return telaPin(e.message); }
     if (semRede(e)) return guardarNaFila();
@@ -720,6 +720,7 @@ function desenharPainel(P) {
       <div class="leg">${Object.entries(st).map(([s, n]) => `<span><i style="background:${COR[s] || '#bbb'}"></i>${esc(s.toLowerCase())}: ${n}</span>`).join('')}</div>` : '<div class="dica">Nenhuma frente no relatório ainda.</div>'}
       ${diasMes.length && r.frentes ? `<div class="dias">${diasMes.map(d => `<div class="${pd[d] ? '' : 'vazio'}" style="height:${pd[d] ? 100 * pd[d] / mx : 4}%" title="${dm(d)}: ${pd[d] || 0}" data-dia="${k}:${d}" role="button"></div>`).join('')}</div>
       <div class="dlab">${diasMes.map(d => `<span>${+d.slice(8)}</span>`).join('')}</div><div class="dica" style="margin-top:2px">Frentes por dia (cinza = sem atividade registrada)</div>` : ''}
+      <button class="btn sec" style="margin-top:10px" data-pdf="${k}">📄 PDF do mês (resumo do app)</button>
       <div class="sec">Cronograma da semana (${dm(a.crono ? a.crono.semana : '')})</div>
       ${a.crono && a.crono.resumo.total ? `<div class="linha"><b>${a.crono.resumo.pct}%</b> executado · ${a.crono.resumo.exec} de ${a.crono.resumo.total} áreas${a.crono.atrasadas.length ? ` · <b style="color:var(--verm)">${a.crono.atrasadas.length} atrasada(s)</b>` : ''}</div>
         ${a.crono.atrasadas.slice(0, 5).map(x => `<div class="item alto"><span class="tag v">${x.st === 'nao' ? '✗ NÃO EXECUTADO' : '✗ SEM LANÇAMENTO'}</span>${dm(x.data)} · ${esc(x.area.replace('{n}', 'nº'))}${x.motivo ? `<div class="m">${esc(x.motivo)}</div>` : ''}</div>`).join('')}`
@@ -786,6 +787,7 @@ function desenharPainel(P) {
   ligarAbas();
   document.querySelectorAll('[data-irduv]').forEach(a => a.onclick = e => { e.preventDefault(); FDUV.cli = a.dataset.irduv || ''; telaDuvidas(); });
   document.querySelectorAll('[data-ircr]').forEach(a => a.onclick = e => { e.preventDefault(); telaCrono(a.dataset.ircr, segunda(hoje())); });
+  document.querySelectorAll('[data-pdf]').forEach(b => b.onclick = () => baixarPdf(b.dataset.pdf, P.mes, b));
   document.querySelectorAll('[data-irped]').forEach(a => a.onclick = e => { e.preventDefault(); PF = null; telaPedido(a.dataset.irped); });
   document.querySelectorAll('[data-papr]').forEach(b => b.onclick = async () => {
     const [k, id, acao] = b.dataset.papr.split(':'); let motivo = '';
@@ -1211,11 +1213,13 @@ function cabCrono() {
   const fim = somaDias(CRS, 6);
   return `<div class="card"><h2>Cronograma da semana</h2>
     ${PERM.length > 1 ? `<div class="seg" style="margin-bottom:10px">${PERM.map(c => `<button class="chip ${CRK === c ? 'on' : ''}" data-crcli="${c}">${esc(nomeCurto(c))}</button>`).join('')}</div>` : ''}
-    <div class="semnav"><button class="chip" data-crsem="-7" aria-label="Semana anterior">‹</button><div><b>${dm(CRS)} a ${dm(fim)}</b>${CRS === segunda(hoje()) ? '<div class="dica" style="margin:0">esta semana</div>' : `<div class="dica" style="margin:0"><a href="#" data-crsem="0">voltar para esta semana</a></div>`}</div><button class="chip" data-crsem="7" aria-label="Próxima semana">›</button></div></div>`;
+    <div class="semnav"><button class="chip" data-crsem="-7" aria-label="Semana anterior">‹</button><div><b>${dm(CRS)} a ${dm(fim)}</b>${CRS === segunda(hoje()) ? '<div class="dica" style="margin:0">esta semana</div>' : `<div class="dica" style="margin:0"><a href="#" data-crsem="0">voltar para esta semana</a></div>`}</div><button class="chip" data-crsem="7" aria-label="Próxima semana">›</button></div>
+    ${CRK ? `<button class="btn sec" style="margin-top:10px" id="crPdf">📄 PDF do mês (resumo do app)</button>` : ''}</div>`;
 }
 function ligarCabCrono() {
   document.querySelectorAll('[data-crcli]').forEach(b => b.onclick = () => telaCrono(b.dataset.crcli, CRS));
   document.querySelectorAll('[data-crsem]').forEach(b => b.onclick = e => { e.preventDefault(); const n = +b.dataset.crsem; telaCrono(CRK, n ? somaDias(CRS, n) : segunda(hoje())); });
+  const bp = $('#crPdf'); if (bp) bp.onclick = () => baixarPdf(CRK, somaDias(CRS, 3).slice(0, 7), bp);
 }
 function desenharCrono(msg, ok) {
   if (!CRK || !CR) { $('#app').innerHTML = cabCrono() + '<div class="card dica">Escolha o contrato.</div>'; ligarCabCrono(); return; }
@@ -1316,11 +1320,37 @@ async function iniciar() {
   CACHE.set('inicio', r);
   aplicarPerfil(r.perfil, pin); abrirApp();
 }
+// ---------- extras: PDF do mês e lembretes do dia ----------
+async function baixarPdf(k, mes, botao) {
+  const txt = botao.textContent; botao.disabled = true; botao.textContent = 'Gerando o PDF… (até 20 s)';
+  try {
+    const r = await call('pdfMes', LS.get('pin'), k, mes);
+    const bin = atob(r.base64), bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+    const a = document.createElement('a'); a.href = url; a.download = r.nome; document.body.appendChild(a); a.click(); a.remove();
+    botao.textContent = '✓ PDF baixado – ' + r.nome; setTimeout(() => { botao.textContent = txt; botao.disabled = false; URL.revokeObjectURL(url); }, 6000);
+  } catch (e) { botao.textContent = txt; botao.disabled = false; aviso('Não consegui gerar o PDF: ' + e.message); }
+}
+let LEMB = null;
+async function carregarLembretes() { try { LEMB = await call('lembretes', LS.get('pin')); CACHE.set('lembretes', LEMB); } catch (e) { LEMB = LEMB || CACHE.get('lembretes'); } marcarHoje(); }
+function marcarHoje() {
+  const el = $('#avisoHoje'); if (!el) return;
+  const k = F && F.cliente, L = LEMB && k && LEMB[k];
+  if (!L || L.hoje !== hoje()) { el.innerHTML = ''; return; }
+  const hora = new Date().getHours(), feitos = L.programado.filter(i => i.st === 'exec' || i.st === 'parcial').length;
+  const ST = { exec: '✓', parcial: '◐', nao: '✗', atrasado: '✗', prog: '○' };
+  const partes = [];
+  if (L.programado.length) partes.push(`<b>Hoje no cronograma</b> (${feitos} de ${L.programado.length} com lançamento):<div class="m">${L.programado.map(i => `${ST[i.st] || '○'} ${esc(i.area.replace('{n}', 'nº'))}${i.servico ? ' – ' + esc(i.servico) : ''}`).join('<br>')}</div>`);
+  if (!L.lancados && hora >= 15) partes.push(`<b>⚠ Ainda não há lançamento de hoje</b> em ${esc(nomeCurto(k))}. Lance antes de sair do contrato.`);
+  if (L.pedido_aprovado) partes.push(`📦 Pedido de material aprovado. Quando o material chegar, <a href="#" id="irEntrega">marque como entregue</a>.`);
+  el.innerHTML = partes.length ? `<div class="card lembrete ${!L.lancados && hora >= 15 ? '' : 'ok'}">${partes.join('<div style="height:8px"></div>')}</div>` : '';
+  const ie = $('#irEntrega'); if (ie) ie.onclick = e => { e.preventDefault(); LS.set('sub_mat', 'pedido'); PF = null; telaPedido(k); };
+}
 function abrirApp() {
   novoForm(false);
   GESTOR ? telaPainel() : render();
   // em segundo plano, um de cada vez (para não disputar a internet fraca com a tela aberta)
-  setTimeout(async () => { await carregarDuvidas(); await carregarInventario(); await carregarFila(); esvaziarFila(); if (PERM.length) carregarPedidos(); }, 300);
+  setTimeout(async () => { await carregarLembretes(); await carregarDuvidas(); await carregarInventario(); await carregarFila(); esvaziarFila(); if (PERM.length) carregarPedidos(); }, 300);
 }
 if ((window.google && google.script) || window.OA_API) iniciar();
 else { const s = document.createElement('script'); s.src = 'simulador_local.js'; s.onload = iniciar; document.head.appendChild(s); }

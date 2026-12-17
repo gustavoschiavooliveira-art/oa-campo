@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <style>
-  :root { --azul:#2a55b3; --azul2:#2a55b3; --preto:#111; --fundo:#f2f4f7; --borda:#d5dbe3; --texto:#1c2430; --cinza:#6b7685; --verde:#1f8a4c; --verm:#c0392b; --amar:#b7791f; }
+  :root { --azul:#2a55b3; --azul2:#2a55b3; --preto:#111; --fundo:#f2f4f7; --borda:#c9d1dc; --texto:#1c2430; --cinza:#55606e; --verde:#1f8a4c; --verm:#c0392b; --amar:#b7791f; }
   * { box-sizing:border-box; }
   body { margin:0; font:16px/1.4 -apple-system, system-ui, Roboto, "Segoe UI", sans-serif; background:var(--fundo); color:var(--texto); }
   header { position:sticky; top:0; z-index:5; background:#fff; box-shadow:0 1px 0 var(--borda); }
@@ -26,7 +26,9 @@
   .chip .fn { font-size:12px; opacity:.7; } .chip.on .fn { opacity:.85; }
   .seg { display:grid; grid-template-columns:repeat(3,1fr); gap:7px; }
   .seg .chip { border-radius:9px; text-align:center; padding:11px 6px; }
-  .dica { font-size:13.5px; color:var(--cinza); margin-top:6px; }
+  .dica { font-size:14px; color:#4f5966; margin-top:6px; }
+  .chip { min-height:44px; } .cal div[data-dia], .dias div[data-dia] { cursor:pointer; }
+  .cal .app::after { content:' ✓'; font-size:9px; } .cal .rel::after { content:' •'; font-size:9px; } .cal .sem::after { content:' –'; font-size:9px; }
   .aviso { font-size:13.5px; color:var(--amar); margin-top:6px; }
   .fotobox { border:1px dashed var(--borda); border-radius:10px; padding:10px; margin-bottom:10px; }
   .fotobox .tit { display:flex; justify-content:space-between; align-items:center; font-weight:700; }
@@ -55,7 +57,7 @@
   .oculto { display:none !important; }
   /* painel do gestor */
   .kpis { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
-  .kpi { background:#fff; border:1px solid var(--borda); border-radius:12px; padding:10px; text-align:center; }
+  .kpi { background:#fff; border:1px solid var(--borda); border-radius:12px; padding:10px; text-align:center; font:inherit; color:inherit; }
   .kpi b { display:block; font-size:24px; color:var(--azul); line-height:1.1; } .kpi.alerta b { color:var(--verm); }
   .kpi span { font-size:12px; color:var(--cinza); }
   .cli h2 { display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
@@ -138,6 +140,10 @@
   .ed-cr { border:1px dashed var(--borda); border-radius:10px; padding:8px; margin-bottom:8px; } .ed-cr select, .ed-cr input { margin-top:6px; }
   .fila-aviso { position:fixed; left:0; right:0; top:0; z-index:9; background:#fff3d6; color:#6b4a0b; border-bottom:2px solid #e0a526; padding:8px 12px; font-size:14px; display:flex; gap:8px; align-items:center; justify-content:space-between; }
   .fila-aviso button { flex:none; font:inherit; font-weight:700; border:1px solid #b7791f; background:#fff; color:#6b4a0b; border-radius:8px; padding:8px 10px; }
+  .esq i { display:block; height:14px; margin:8px 0; border-radius:6px; background:linear-gradient(90deg,#e8ecf1 25%,#f4f6f9 50%,#e8ecf1 75%); background-size:200% 100%; animation:brilho 1.2s infinite linear; }
+  @keyframes brilho { from { background-position:200% 0 } to { background-position:-200% 0 } }
+  .aviso-topo { position:fixed; left:50%; transform:translateX(-50%); bottom:84px; z-index:9; background:#1c2430; color:#fff; border-radius:10px; padding:10px 14px; font-size:14px; box-shadow:0 4px 16px rgba(0,0,0,.25); }
+  .aviso-topo button { margin-left:8px; font:inherit; font-weight:700; color:#1c2430; background:#fff; border:0; border-radius:8px; padding:8px 12px; }
   .lembrete { border-left:4px solid var(--verm); } .lembrete.ok { border-left-color:var(--amar); }
 </style>
 <title>OA Campo – Oliveira Alpinismo</title>
@@ -152,13 +158,13 @@
   body { padding-top:env(safe-area-inset-top); }
   #abertura { position:fixed; inset:0; z-index:99; background:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; transition:opacity .35s; }
   #abertura.some { opacity:0; pointer-events:none; }
-  #abertura img { width:112px; height:112px; border-radius:26px; box-shadow:0 6px 24px rgba(42,85,179,.25); }
+  #abertura img { width:112px; height:112px; border-radius:26px; background:#2a55b3; box-shadow:0 6px 24px rgba(42,85,179,.25); }
   #abertura .n { font-family:Impact, "Arial Black", sans-serif; font-size:30px; color:#111; } #abertura .n span { color:#2a55b3; }
   #abertura .l { font-size:10.5px; font-weight:700; letter-spacing:.42em; color:#111; margin-top:-6px; }
 </style>
 </head>
 <body>
-<div id="abertura"><img src="icones/icone-512.png" alt=""><div class="n">OLIVEIRA <span>ALPINISMO</span></div><div class="l">ENGENHARIA EM ALTURA</div></div>
+<div id="abertura"><img src="data:image/png;base64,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" alt=""><div class="n">OLIVEIRA <span>ALPINISMO</span></div><div class="l">ENGENHARIA EM ALTURA</div></div>
 <script>
 window.OA_API = 'https://script.google.com/macros/s/AKfycbxC0hDtuB6ab3o7_hLNShSHzx5ujzNKyJIp5CPwDsaBTaS3tmlaNZY5i1D90ksNULiKnw/exec';
 setTimeout(() => document.getElementById('abertura').classList.add('some'), 900);
@@ -168,7 +174,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
   <div class="marca"><div><div class="nome">OLIVEIRA <span>ALPINISMO</span></div><div class="lema">ENGENHARIA EM ALTURA</div></div></div>
   <div class="faixa" id="faixa">Lançamento diário de atividades</div>
 </header>
-<main id="app"><div class="card">Carregando…</div></main>
+<main id="app"><div class="card esq"><i style="width:45%"></i><i></i><i style="width:80%"></i></div><div class="card esq"><i style="width:60%"></i><i></i></div></main>
 <nav id="nav" class="oculto"></nav>
 <div class="barra oculto" id="barra"><div class="in"><button class="btn" id="enviar">Enviar lançamento</button><div class="msg" id="msg"></div></div></div>
 
@@ -180,7 +186,37 @@ function call(fn, ...args) {
       .then(r => r.json()).then(r => { if (r.erro) throw new Error(r.erro); return r.ok; });
   return new Promise((res, rej) => google.script.run.withSuccessHandler(res).withFailureHandler(e => rej(e && e.message ? e : new Error(String(e))))[fn](...args));
 }
-const LS = { get: k => localStorage.getItem('oa_' + k), set: (k, v) => localStorage.setItem('oa_' + k, v), del: k => localStorage.removeItem('oa_' + k) };
+const LS = { get: k => localStorage.getItem('oa_' + k), set: (k, v) => { try { localStorage.setItem('oa_' + k, v); } catch (e) { CACHE.limpar(); try { localStorage.setItem('oa_' + k, v); } catch (e2) { } } }, del: k => localStorage.removeItem('oa_' + k) };
+// Cópia local das últimas respostas do servidor (por PIN): a tela abre na hora com elas e atualiza sozinha em segundo plano.
+const CACHE = {
+  chave: k => 'oa_c_' + (localStorage.getItem('oa_pin') || '').length + (localStorage.getItem('oa_pin') || '').split('').reverse().join('') + '_' + k,
+  get(k) { try { return JSON.parse(localStorage.getItem(this.chave(k)) || 'null'); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(this.chave(k), JSON.stringify(v)); } catch (e) { this.limpar(); } },
+  limpar() { Object.keys(localStorage).filter(k => k.startsWith('oa_c_')).forEach(k => localStorage.removeItem(k)); }
+};
+let TELA = 0, MEXEU = false; // TELA muda a cada troca de tela; MEXEU = a pessoa já tocou/digitou nesta tela
+document.addEventListener('input', () => MEXEU = true, true);
+document.addEventListener('click', e => { if (e.target.closest('#app')) MEXEU = true; }, true);
+const esqueleto = (n = 3) => Array.from({ length: n }, () => '<div class="card esq"><i style="width:45%"></i><i></i><i style="width:80%"></i></div>').join('');
+// busca com cópia local: desenha a cópia na hora (se houver) e a resposta nova quando chegar, sem atrapalhar quem já está mexendo na tela
+async function comCache(k, buscar, desenhar, erro) {
+  const id = TELA, c = CACHE.get(k);
+  if (c) desenhar(c, true);
+  let r;
+  try { r = await buscar(); }
+  catch (e) { if (/PIN/.test(e.message)) return sair(e.message); if (!c) erro(e); else aviso('Sem conexão: mostrando os dados salvos no aparelho.'); return; }
+  CACHE.set(k, r);
+  if (id !== TELA) return;
+  if (c && JSON.stringify(c) === JSON.stringify(r)) return;
+  if (c && MEXEU) return aviso('Há dados novos.', 'Atualizar', () => desenhar(r, false));
+  const y = window.scrollY; desenhar(r, false); if (c) window.scrollTo(0, y);
+}
+function aviso(txt, botao, acao) {
+  let el = $('#avisoTopo'); if (!el) { el = document.createElement('div'); el.id = 'avisoTopo'; document.body.appendChild(el); }
+  el.className = 'aviso-topo'; el.innerHTML = esc(txt) + (botao ? ` <button>${esc(botao)}</button>` : '');
+  const fechar = () => el.className = 'oculto';
+  if (botao) el.querySelector('button').onclick = () => { fechar(); acao(); }; else setTimeout(fechar, 4000);
+}
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
 const hoje = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
@@ -188,6 +224,7 @@ const hoje = () => { const d = new Date(); return new Date(d - d.getTimezoneOffs
 let CFG = null;
 let PERM = []; // locais que o PIN deste celular libera
 let GESTOR = ''; // nome do gestor, se o PIN for de gestor de contrato
+let GERAL = false; // PIN geral: lança e responde em todos os locais, sem painel nem aprovação
 let NOME = ''; // nome de quem tem PIN pessoal (gestor ou Graziella)
 let DUV = null, NDUV = ''; // dúvidas dos relatórios e quantas estão sem resposta
 let INV = null, NINV = ''; // inventário de material do mês (por local) e quantos locais ainda não enviaram
@@ -195,7 +232,7 @@ let F; // estado do formulário
 function novoForm(manter) {
   F = {
     cliente: manter ? F.cliente : (LS.get('cliente') || ''), data: manter ? F.data : hoje(),
-    responsavel: LS.get('responsavel') || (NOME && !GESTOR ? NOME : ''), areas: [], outraArea: '', modulo: '', acesso: '', acessoAuto: true,
+    responsavel: LS.get('responsavel') || NOME || '', areas: [], outraArea: '', modulo: '', acesso: '', acessoAuto: true,
     atividade: '', status: '', observacao: '',
     fotos: { antes: [], durante: [], depois: [], atividade: [], problema: [] },
     faltaFoto: false, motivoFalta: '',
@@ -206,24 +243,55 @@ function novoForm(manter) {
 }
 
 // ---------- telas ----------
+// ---------- entrada, saída e validade do PIN ----------
+const APARELHO = LS.get('aparelho') || (() => { const a = Math.random().toString(36).slice(2) + Date.now().toString(36); LS.set('aparelho', a); return a; })();
+const SELECOES = ['cliente', 'painel_cli', 'cr_cli', 'sub_mat', 'ped_cli', 'inv_cli'];
+function aplicarPerfil(r, pin) {
+  PERM = r.locais; GESTOR = r.gestor; NOME = r.nome || ''; GERAL = !!r.geral;
+  LS.set('pin', pin); LS.set('pin_uso', String(Date.now())); LS.set('pin_expira', String(r.expira_dias || 30));
+}
+function sair(motivo) { // limpa PIN e seleções; rascunho e fila de envio ficam (a fila guarda o PIN com que foi feita)
+  CACHE.limpar(); LS.del('pin'); SELECOES.forEach(k => LS.del(k)); LS.del('responsavel');
+  PERM = []; GESTOR = ''; NOME = ''; GERAL = false; DUV = null; NDUV = ''; INV = null; NINV = ''; PED = null; CR = null; PMES = '';
+  faixa(); telaPin(motivo);
+}
 function telaPin(erro) {
   $('#barra').classList.add('oculto'); $('#nav').classList.add('oculto');
+  const bloq = Number(LS.get('pin_bloq') || 0) - Date.now();
   $('#app').innerHTML = `<div class="card"><h2>Entrar</h2>
-    <label class="l">PIN da equipe</label>
-    <input type="password" inputmode="numeric" id="pin" autocomplete="off" placeholder="4 números">
-    <div class="msg erro">${erro ? esc(erro) : ''}</div>
-    <button class="btn" style="margin-top:12px" id="entrar">Entrar</button>
+    <label class="l" for="pin">PIN da equipe</label>
+    <input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" id="pin" autocomplete="off" placeholder="4 números" ${bloq > 0 ? 'disabled' : ''}>
+    <div class="msg erro" role="alert">${bloq > 0 ? 'Muitas tentativas erradas. Tente de novo em ' + Math.ceil(bloq / 60000) + ' minuto(s).' : erro ? esc(erro) : ''}</div>
+    <button class="btn" style="margin-top:12px" id="entrar" ${bloq > 0 ? 'disabled' : ''}>Entrar</button>
     <div class="dica">Peça o PIN ao escritório. Ele fica salvo neste celular.</div></div>`;
-  $('#entrar').onclick = async () => {
-    const pin = $('#pin').value.trim();
-    try { const r = await call('perfil', pin); PERM = r.locais; GESTOR = r.gestor; NOME = r.nome || ''; LS.set('pin', pin); novoForm(false); GESTOR ? telaPainel() : render(); carregarDuvidas(); carregarInventario(); } catch (e) { telaPin(e.message); }
+  if (bloq > 0) { setTimeout(() => telaPin(), Math.min(bloq + 500, 60000)); return; }
+  const entrar = async () => {
+    const pin = $('#pin').value.replace(/\D/g, ''), b = $('#entrar');
+    if (pin.length < 4) return telaPin('Digite os 4 números do PIN.');
+    b.disabled = true; b.textContent = 'Conferindo…';
+    try {
+      const r = await call('perfil', pin, APARELHO);
+      if (LS.get('pin_ant') && LS.get('pin_ant') !== pin) { SELECOES.forEach(k => LS.del(k)); LS.del('responsavel'); } // outro PIN: limpa o que era do anterior
+      LS.set('pin_ant', pin); LS.del('pin_erros'); aplicarPerfil(r, pin); CACHE.set('inicio', { config: CFG, perfil: r });
+      abrirApp();
+    } catch (e) {
+      if (/PIN incorreto/.test(e.message)) {
+        const n = Number(LS.get('pin_erros') || 0) + 1; LS.set('pin_erros', String(n));
+        if (n >= 5) { LS.set('pin_bloq', String(Date.now() + 15 * 60000)); LS.del('pin_erros'); }
+        return telaPin(n >= 5 ? '' : `PIN incorreto. Confira com o escritório (${5 - n} tentativa(s) antes de bloquear por 15 minutos).`);
+      }
+      telaPin(e.message);
+    }
   };
+  $('#entrar').onclick = entrar;
+  $('#pin').onkeydown = e => { if (e.key === 'Enter') entrar(); };
 }
 
+const normTxt = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 function render() {
   $('#msg').textContent = ''; $('#msg').className = 'msg';
   const c = CFG.clientes[F.cliente];
-  const areaChips = c ? c.areas.map(([a]) => `<button class="chip ${F.areas.includes(a) ? 'on' : ''}" data-area="${esc(a)}">${esc(a.replace('{n}', 'nº'))}</button>`).join('') : '';
+  const areaChips = c ? c.areas.filter(([a]) => !F.buscaArea || F.areas.includes(a) || normTxt(a).includes(normTxt(F.buscaArea))).map(([a]) => `<button class="chip ${F.areas.includes(a) ? 'on' : ''}" data-area="${esc(a)}">${esc(a.replace('{n}', 'nº'))}</button>`).join('') : '';
   const fotoBox = (tipo, titulo, dica) => `<div class="fotobox" data-tipo="${tipo}">
       <div class="tit">${titulo}<span class="n">${F.fotos[tipo].length} foto(s)</span></div>
       ${dica ? `<div class="dica">${dica}</div>` : ''}
@@ -244,7 +312,8 @@ function render() {
   ${c ? `
   <div class="card"><h2>Frente de serviço</h2>
     <label class="l req">Área (pode marcar mais de uma)</label>
-    <div class="chips">${areaChips}</div>
+    ${c.areas.length > 12 ? `<input type="text" id="buscaArea" style="margin-bottom:8px" value="${esc(F.buscaArea || '')}" placeholder="🔍 Buscar área (${c.areas.length} áreas)">` : ''}
+    <div class="chips" id="chipsArea">${areaChips || (F.buscaArea ? '<div class="dica">Nenhuma área com esse nome. Apague a busca ou use "Outra área" abaixo.</div>' : '')}</div>
     ${F.areas.some(a => a.includes('{n}')) ? `<label class="l req">Nº do módulo</label><input type="text" id="modulo" inputmode="numeric" value="${esc(F.modulo)}" placeholder="Ex.: 13 (ou 07 e 08)">` : ''}
     <input type="text" id="outraArea" style="margin-top:8px" value="${esc(F.outraArea)}" placeholder="Outra área (escrever)">
     <label class="l req">Acesso</label>
@@ -258,7 +327,8 @@ function render() {
     <input type="text" id="observacao" value="${esc(F.observacao)}">
   </div>
   <div class="card"><h2>Fotos</h2>
-    <div class="dica" style="margin:-4px 0 10px">Não mande foto de PT, APR, checklist ou ficha de EPI aqui.</div>
+    <div class="dica" style="margin:-4px 0 6px">Não mande foto de PT, APR, checklist ou ficha de EPI aqui.</div>
+    <div class="resumo-inv" style="margin:0 0 10px">${(abd ? ['antes', 'durante', 'depois'] : ['atividade']).map(t => `<span class="tag ${F.fotos[t].length ? 'ok' : 'v'}">${F.fotos[t].length ? '✓' : '⚠'} ${t === 'atividade' ? 'fotos' : t}: ${F.fotos[t].length}</span>`).join('')}${F.areas.length > 1 ? `<span class="tag c">${F.areas.length} áreas: mande antes/durante/depois de cada uma</span>` : ''}</div>
     ${abd ? fotoBox('antes', 'Antes') + fotoBox('durante', 'Durante', 'Mostre o acesso (corda, andaime, PTA…) e a equipe trabalhando.') + fotoBox('depois', 'Depois', 'Do mesmo ângulo da foto de antes.')
           : fotoBox('atividade', 'Fotos da atividade', 'Uma foto por área, variando as áreas de um dia para o outro.')}
     <label class="toggle"><input type="checkbox" id="faltaFoto" ${F.faltaFoto ? 'checked' : ''}> Não deu para tirar alguma foto</label>
@@ -277,11 +347,11 @@ function render() {
     ${F.temProblema ? `<div class="sub">
       <label class="l req">O que foi encontrado</label><input type="text" id="problema" value="${esc(F.problema)}">
       <label class="l req">Risco</label>
-      <div class="seg" style="grid-template-columns:1fr 1fr">${['ALTO', 'MÉDIO'].map(s => `<button class="chip ${F.problemaRisco === s ? 'on' : ''}" data-risco="${s}">${s}</button>`).join('')}</div>
+      <div class="seg">${['ALTO', 'MÉDIO', 'BAIXO'].map(s => `<button class="chip ${F.problemaRisco === s ? 'on' : ''}" data-risco="${s}">${s}</button>`).join('')}</div>
       <label class="l">O que foi feito / avisado</label><input type="text" id="problemaAcao" value="${esc(F.problemaAcao)}" placeholder="Ex.: área isolada e cliente avisado">
       <div style="margin-top:10px">${fotoBox('problema', 'Foto do problema')}</div></div>` : ''}
   </div>` : '<div class="card dica">Escolha o cliente para continuar.</div>'}
-  <div class="dica" style="text-align:center"><a href="#" id="irMeus">Meus lançamentos</a> · ${GESTOR ? '<a href="#" id="irPainel">Painel do gestor</a> · ' : ''}PIN salvo neste celular · <a href="#" id="sair">trocar PIN</a></div>`;
+  <div class="dica" style="text-align:center"><a href="#" id="irMeus">Meus lançamentos</a> · ${GESTOR ? '<a href="#" id="irPainel">Painel do gestor</a> · ' : ''}PIN salvo neste celular · <a href="#" id="sair">sair / trocar PIN</a></div>`;
   $('#barra').classList.toggle('oculto', !c);
   ligar(); ligarAbas(); marcarInv(); verRascunho(); guardarRascunho();
 }
@@ -298,6 +368,7 @@ function ligar() {
     if (F.acessoAuto) { const reg = CFG.clientes[F.cliente].areas.find(([n]) => n === F.areas[0]); F.acesso = reg ? reg[1] : ''; }
     render();
   });
+  const ba = $('#buscaArea'); if (ba) { let t = 0; ba.oninput = () => { clearTimeout(t); t = setTimeout(() => { F.buscaArea = ba.value; const y = window.scrollY; render(); window.scrollTo(0, y); const n = $('#buscaArea'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 250); }; }
   document.querySelectorAll('[data-acesso]').forEach(b => b.onclick = () => { F.acesso = b.dataset.acesso; F.acessoAuto = false; render(); });
   document.querySelectorAll('[data-resp]').forEach(b => b.onclick = () => { F.responsavel = b.dataset.resp; LS.set('responsavel', F.responsavel); render(); });
   document.querySelectorAll('[data-status]').forEach(b => b.onclick = () => { F.status = b.dataset.status; render(); });
@@ -306,7 +377,7 @@ function ligar() {
   ['faltaFoto', 'temPedido', 'temProblema'].forEach(id => { const el = document.getElementById(id); if (el) el.onchange = () => { F[id] = el.checked; render(); }; });
   document.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { const [t, i] = b.dataset.rm.split(':'); F.fotos[t].splice(+i, 1); render(); });
   document.querySelectorAll('[data-add]').forEach(inp => inp.onchange = () => adicionar(inp.dataset.add, [...inp.files]));
-  const s = $('#sair'); if (s) s.onclick = e => { e.preventDefault(); LS.del('pin'); GESTOR = ''; NOME = ''; DUV = null; NDUV = ''; faixa(); telaPin(); };
+  const s = $('#sair'); if (s) s.onclick = e => { e.preventDefault(); if (confirm('Sair e trocar o PIN deste aparelho?' + (FILA.length ? ' Os ' + FILA.length + ' lançamento(s) pendentes de envio continuam guardados.' : ''))) sair(); };
   const ip = $('#irPainel'); if (ip) ip.onclick = e => { e.preventDefault(); telaPainel(); };
   const im = $('#irMeus'); if (im) im.onclick = e => { e.preventDefault(); telaMeus(); };
 }
@@ -320,13 +391,20 @@ async function reduzir(file) {
   const url = URL.createObjectURL(file);
   const img = new Image();
   await new Promise((ok, erro) => { img.onload = ok; img.onerror = () => erro(new Error('Não consegui abrir a imagem')); img.src = url; });
-  const k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
-  const cv = document.createElement('canvas'); cv.width = Math.round(img.naturalWidth * k); cv.height = Math.round(img.naturalHeight * k);
-  cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
-  return { url, base64: cv.toDataURL('image/jpeg', 0.82).split(',')[1] };
+  // até ~300 KB: 1600 px com qualidade caindo aos poucos; se ainda passar, 1280 px
+  let b64 = '';
+  for (const [lado, qs] of [[1600, [0.8, 0.7, 0.6]], [1280, [0.65, 0.55]]]) {
+    const k = Math.min(1, lado / Math.max(img.naturalWidth, img.naturalHeight));
+    const cv = document.createElement('canvas'); cv.width = Math.round(img.naturalWidth * k); cv.height = Math.round(img.naturalHeight * k);
+    cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+    for (const q of qs) { b64 = cv.toDataURL('image/jpeg', q).split(',')[1]; if (b64.length * 0.75 <= 310 * 1024) return { url, base64: b64 }; }
+  }
+  return { url, base64: b64 };
 }
 async function adicionar(tipo, files) {
-  for (const file of files) {
+  const lista = [...files], box = document.querySelector(`.fotobox[data-tipo="${tipo}"] .n`);
+  for (const [n, file] of lista.entries()) {
+    if (box) box.textContent = `preparando ${n + 1} de ${lista.length}…`;
     const hash = await hashArquivo(file);
     const todas = Object.values(F.fotos).flat();
     if (hash && todas.some(f => f.hash === hash)) { alert('Essa foto já está neste lançamento. Antes e depois precisam ser fotos diferentes.'); continue; }
@@ -353,6 +431,10 @@ function validar() {
   if (!F.acesso) return 'Escolha o acesso.';
   if (!F.atividade.trim()) return 'Descreva o que foi feito.';
   if (!F.status) return 'Escolha a situação.';
+  // contradições
+  const semAcesso = /^Sem acesso/.test(F.acesso), areaSemAcesso = areas.some(a => /dep[oó]sito|visita|treinamento|manuten[cç][aã]o de cordas/i.test(a));
+  if (semAcesso && F.status === 'Executado' && !areaSemAcesso) return 'Situação "Executado" com acesso "Sem acesso": confira o acesso (sem acesso é só para depósito, visita ou treinamento).';
+  if (F.status === 'Não executado' && !F.observacao.trim()) return 'Explique na observação por que não foi executado (chuva, cliente pediu, sem liberação…).';
   if (c.fotos === 'abd') {
     const faltam = ['antes', 'durante', 'depois'].filter(t => !F.fotos[t].length);
     if (faltam.length && !(F.faltaFoto && F.motivoFalta.trim())) return 'Faltam fotos de: ' + faltam.join(', ') + '. Envie ou marque "Não deu para tirar" e explique.';
@@ -516,7 +598,7 @@ let MEUS = null;
 async function telaMeus() {
   $('#barra').classList.add('oculto'); faixa('Meus lançamentos'); window.scrollTo(0, 0); abas('lancar'); ligarAbas();
   const ids = JSON.parse(LS.get('meus') || '[]').map(x => x.id);
-  $('#app').innerHTML = '<div class="card">Carregando…</div>';
+  $('#app').innerHTML = esqueleto(2);
   try { MEUS = ids.length ? await call('meusLancamentos', LS.get('pin'), ids) : []; }
   catch (e) { $('#app').innerHTML = `<div class="card msg erro">Não consegui carregar: ${esc(e.message)}</div>`; return; }
   desenharMeus();
@@ -563,7 +645,7 @@ function desenharMeus(msg, ok, abrir) {
 const MESES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 const COR = { 'EXECUTADO':'#1f8a4c', 'EM ANDAMENTO':'#e0a526', 'PARALISADO':'#9aa3ae', 'REPROGRAMADO':'#d9663a', 'PENDENTE':'#c0392b', 'A CONFIRMAR':'#d9663a' };
 const dm = d => d ? d.slice(8, 10) + '/' + d.slice(5, 7) : '';
-function faixa(t) { $('#faixa').textContent = t || 'Lançamento diário de atividades'; }
+function faixa(t) { $('#faixa').textContent = t || 'Lançamento diário de atividades'; TELA++; MEXEU = false; const a = $('#avisoTopo'); if (a) a.className = 'oculto'; }
 // Equipe do local (Code.gs › CLIENTES.equipe) e quanto cada um lançou no app no mês; quem lançou e não está na lista aparece como "fora da lista".
 function equipeHtml(k, a) {
   const eq = CFG.clientes[k].equipe || [], pp = a.por_pessoa || {};
@@ -575,20 +657,24 @@ function equipeHtml(k, a) {
   return `<div class="sec">Equipe (${eq.length})</div>${eq.map(([n, f]) => linha(n, f)).join('')}${extras.map(n => linha(n, '')).join('')}`;
 }
 
+let PMES = ''; // mês escolhido no painel ('' = atual)
 async function telaPainel() {
   $('#barra').classList.add('oculto'); faixa('Painel do gestor de contrato'); window.scrollTo(0, 0);
-  $('#app').innerHTML = abas('painel') + '<div class="card">Carregando o painel…</div>'; ligarAbas();
-  let P;
-  try { P = await call('painel', LS.get('pin')); }
-  catch (e) { $('#app').innerHTML = `<div class="card msg erro">${esc(e.message)}</div><button class="btn sec" id="voltar">Voltar ao lançamento</button>`; $('#voltar').onclick = () => { faixa(); render(); }; return; }
+  $('#app').innerHTML = abas('painel') + esqueleto(4); ligarAbas();
+  await comCache('painel_' + (PMES || ''), () => call('painel', LS.get('pin'), PMES || ''), desenharPainel,
+    e => { $('#app').innerHTML = `<div class="card msg erro">${esc(e.message)}</div><button class="btn sec" id="voltar">Voltar ao lançamento</button>`; $('#voltar').onclick = () => { faixa(); render(); }; });
+}
+function desenharPainel(P) {
   const R = P.rotina || {}, RC = R.clientes || {};
   const [ano, mm] = P.mes.split('-');
   const chaves = Object.keys(P.nomes);
   const pedidosDe = k => [...((RC[k] || {}).pedidos_pendentes || []).map(p => ({ ...p, fonte: 'relatório' })),
                           ...(P.app[k].pedidos || []).map(p => ({ ...p, data: dm(p.data), status: String(p.status).toUpperCase(), fonte: 'app' }))];
-  const totPed = chaves.reduce((n, k) => n + pedidosDe(k).length, 0);
-  const totFr = chaves.reduce((n, k) => n + ((RC[k] || {}).frentes || 0), 0);
-  const totNc = chaves.reduce((n, k) => n + ((RC[k] || {}).ncs || 0), 0);
+  const sel = chaves.includes(LS.get('painel_cli')) ? LS.get('painel_cli') : '', vis = sel ? [sel] : chaves; // KPIs acompanham o filtro de contrato
+  const totPed = vis.reduce((n, k) => n + pedidosDe(k).length, 0);
+  const totFr = vis.reduce((n, k) => n + ((RC[k] || {}).frentes || 0), 0);
+  const totNc = vis.reduce((n, k) => n + ((RC[k] || {}).ncs || 0), 0);
+  const totLanc = vis.reduce((n, k) => n + (P.app[k].lancamentos || 0), 0);
   // dias úteis do mês até o último dia processado (para o gráfico por dia)
   const ultimo = Object.values(R.ultimo_dia_processado || {}).sort().pop() || '';
   const diasMes = []; if (ultimo) { for (let d = new Date(ano, mm - 1, 1); ; d.setDate(d.getDate() + 1)) {
@@ -609,11 +695,12 @@ async function telaPainel() {
       else if (rel) { c = 'rel'; t = 'só no relatório (não lançado no app)'; so++; }
       else if (!fut && dow !== 0) { c = iso === hj ? 'hj' : 'sem'; t = iso === hj ? 'hoje, ainda sem lançamento' : 'sem registro'; if (iso !== hj) sem++; }
       else if (!fut) { c = 'dom'; t = 'domingo'; }
-      return `<div class="${c}" title="${dm(iso)}: ${t}">${+iso.slice(8)}</div>`;
+      return `<div class="${c}" title="${dm(iso)}: ${t}" ${fut ? '' : `data-dia="${k}:${iso}" role="button" tabindex="0"`}>${+iso.slice(8)}</div>`;
     });
     const vazio = Array((cal[0].dow + 6) % 7).fill('<div class="x"></div>');
     return `<div class="cal">${['S', 'T', 'Q', 'Q', 'S', 'S', 'D'].map(x => `<b>${x}</b>`).join('')}${vazio.join('')}${cel.join('')}</div>
-      <div class="leg"><span><i style="background:#1f8a4c"></i>lançado no app: ${lanc}</span><span><i style="background:#e0a526"></i>só no relatório: ${so}</span><span><i style="background:#e4e7ec"></i>sem registro: ${sem}</span></div>`;
+      <div class="leg"><span><i style="background:#1f8a4c"></i>✓ lançado no app: ${lanc}</span><span><i style="background:#e0a526"></i>• só no relatório: ${so}</span><span><i style="background:#e4e7ec"></i>– sem registro: ${sem}</span></div>
+      <div class="dica">Toque num dia para ver os lançamentos.</div><div id="dia_${k}"></div>`;
   };
   const card = k => {
     const r = RC[k] || {}, a = P.app[k], ps = pedidosDe(k);
@@ -631,7 +718,7 @@ async function telaPainel() {
       <div class="linha"><b>${r.dias_trabalhados || 0}</b> dias trabalhados · <b>${r.frentes || 0}</b> frentes de serviço${r.ncs ? ` · <b>${r.ncs}</b> NC` : ''}</div>
       ${r.frentes ? `<div class="barst">${Object.entries(st).map(([s, n]) => `<i style="width:${100 * n / tot}%;background:${COR[s] || '#bbb'}"></i>`).join('')}</div>
       <div class="leg">${Object.entries(st).map(([s, n]) => `<span><i style="background:${COR[s] || '#bbb'}"></i>${esc(s.toLowerCase())}: ${n}</span>`).join('')}</div>` : '<div class="dica">Nenhuma frente no relatório ainda.</div>'}
-      ${diasMes.length && r.frentes ? `<div class="dias">${diasMes.map(d => `<div class="${pd[d] ? '' : 'vazio'}" style="height:${pd[d] ? 100 * pd[d] / mx : 4}%" title="${dm(d)}: ${pd[d] || 0}"></div>`).join('')}</div>
+      ${diasMes.length && r.frentes ? `<div class="dias">${diasMes.map(d => `<div class="${pd[d] ? '' : 'vazio'}" style="height:${pd[d] ? 100 * pd[d] / mx : 4}%" title="${dm(d)}: ${pd[d] || 0}" data-dia="${k}:${d}" role="button"></div>`).join('')}</div>
       <div class="dlab">${diasMes.map(d => `<span>${+d.slice(8)}</span>`).join('')}</div><div class="dica" style="margin-top:2px">Frentes por dia (cinza = sem atividade registrada)</div>` : ''}
       <div class="sec">Cronograma da semana (${dm(a.crono ? a.crono.semana : '')})</div>
       ${a.crono && a.crono.resumo.total ? `<div class="linha"><b>${a.crono.resumo.pct}%</b> executado · ${a.crono.resumo.exec} de ${a.crono.resumo.total} áreas${a.crono.atrasadas.length ? ` · <b style="color:var(--verm)">${a.crono.atrasadas.length} atrasada(s)</b>` : ''}</div>
@@ -647,8 +734,8 @@ async function telaPainel() {
       ${pend.map(f => `<div class="item"><span class="tag c">${esc(f.status)}</span>${esc(f.local)}<div class="m">${dm(f.data)} · ${esc(f.atividade)}</div></div>`).join('')}
       ${a.problemas.map(p => `<div class="item ${p.risco === 'ALTO' ? 'alto' : ''}"><span class="tag v">${esc(p.risco || 'NC')}</span>${esc(p.descricao)}<div class="m">${dm(p.data)} · problema lançado no app</div></div>`).join('')}
       ${a.falta_foto ? `<div class="item"><span class="tag">FOTO</span>${a.falta_foto} lançamento(s) sem todas as fotos</div>` : ''}
-      ${a.nao_processados ? `<div class="item"><span class="tag c">APP</span>${a.nao_processados} lançamento(s) do app ainda não entraram no relatório<div class="m">entram na rotina das 8h</div></div>` : ''}
-      ${duv ? `<div class="item"><span class="tag">DÚVIDA</span><a href="#" data-irduv>${duv} dúvida(s) do relatório – responder</a></div>` : ''}
+      ${a.nao_processados ? `<div class="item"><span class="tag c">APP</span>${a.nao_processados} lançamento(s) do app ainda não entraram no relatório<div class="m">entram no relatório no dia útil seguinte</div></div>` : ''}
+      ${duv ? `<div class="item"><span class="tag">DÚVIDA</span><a href="#" data-irduv="${k}">${duv} dúvida(s) no relatório${DUV ? ' · ' + DUV.filter(d => d.cliente === k && !d.respostas.length).length + ' sem resposta' : ''} – responder</a></div>` : ''}
       ${iv ? '' : `<div class="item ${ivAtraso ? 'alto' : ''}"><span class="tag ${ivAtraso ? 'v' : ''}">INVENTÁRIO</span>Inventário de ${MESES[+P.inv_mes.slice(5) - 1]} ${ivAtraso ? 'atrasado' : 'ainda não salvo'}<div class="m">prazo até ${dm(P.inv_prazo)}</div></div>`}
       ${baixos.length ? `<div class="item alto"><span class="tag v">⚠ ESTOQUE</span>${baixos.length} item(ns) abaixo do estoque mínimo</div>` : ''}
       <div class="sec">Estoque de material consumível</div>
@@ -666,25 +753,38 @@ async function telaPainel() {
          <div class="m">${esc(p.data || '')}${p.quem ? ' · ' + esc(p.quem) : ''}${p.andamento && p.andamento !== '--' ? ' · ' + esc(p.andamento) : ''}${p.fonte === 'app' ? ' · lançado no app' : ''}</div></div>`).join('') : '<div class="dica">Nenhum pedido em aberto.</div>'}
     </div>`;
   };
-  const sel = chaves.includes(LS.get('painel_cli')) ? LS.get('painel_cli') : '';
   $('#app').innerHTML = `${abas('painel')}
     <div class="card"><h2>Olá, ${esc(P.gestor)}</h2>
-      <div class="linha">Produção de <b>${MESES[mm - 1]}/${ano}</b></div>
-      <div class="dica">${R.atualizado_em ? 'Relatórios atualizados em ' + R.atualizado_em.slice(8, 10) + '/' + R.atualizado_em.slice(5, 7) + ' às ' + R.atualizado_em.slice(11) + '. Os lançamentos do app aparecem na hora.' : 'O resumo dos relatórios ainda não foi enviado pela rotina do computador.'}</div></div>
+      <div class="semnav" style="margin-top:6px"><button class="chip" data-pmes="-1" aria-label="Mês anterior">‹</button><div>Produção de <b>${MESES[mm - 1]}/${ano}</b></div><button class="chip" data-pmes="1" aria-label="Próximo mês" ${P.mes >= hoje().slice(0, 7) ? 'disabled' : ''}>›</button></div>
+      <div class="dica">${R.outro_mes ? 'Mês anterior: aqui aparece só o que foi lançado no app (o resumo dos relatórios é do mês atual).' : R.atualizado_em ? 'Relatórios atualizados em ' + R.atualizado_em.slice(8, 10) + '/' + R.atualizado_em.slice(5, 7) + ' às ' + R.atualizado_em.slice(11) + '. Os lançamentos do app aparecem na hora.' : 'O resumo dos relatórios ainda não foi atualizado hoje.'}</div></div>
+    <div class="dica" style="margin:-4px 0 6px">${sel ? 'Números de ' + esc(curto(sel)) : 'Números de todos os contratos'} · toque para ver</div>
     <div class="kpis" style="margin-bottom:12px">
-      <div class="kpi ${totPed ? 'alerta' : ''}"><b>${totPed}</b><span>pedidos em aberto</span></div>
-      <div class="kpi"><b>${totFr}</b><span>frentes no mês</span></div>
-      <div class="kpi ${totNc ? 'alerta' : ''}"><b>${totNc}</b><span>não conformidades</span></div></div>
+      <button class="kpi ${totPed ? 'alerta' : ''}" data-kpi="Pedidos do cliente"><b>${totPed}</b><span>pedidos em aberto</span></button>
+      <button class="kpi" data-kpi="Desempenho"><b>${R.outro_mes ? totLanc : totFr}</b><span>${R.outro_mes ? 'lançamentos no app' : 'frentes no mês'}</span></button>
+      <button class="kpi ${totNc ? 'alerta' : ''}" data-kpi="Pendências"><b>${totNc}</b><span>não conformidades</span></button></div>
     <div class="seg contratos">${[['', 'Todos'], ...chaves.map(k => [k, curto(k)])].map(([k, t]) => `<button class="chip ${sel === k ? 'on' : ''}" data-pcli="${k}">${esc(t)}</button>`).join('')}</div>
     ${(sel ? [sel] : chaves).map(card).join('')}
     <button class="btn" id="lancar">Lançar atividade</button>
     <button class="btn sec" id="atualizar">Atualizar painel</button>
-    <div class="dica" style="text-align:center;margin-top:10px">PIN salvo neste celular · <a href="#" id="sair">trocar PIN</a></div>`;
+    <div class="dica" style="text-align:center;margin-top:10px">PIN salvo neste celular · <a href="#" id="sair">sair / trocar PIN</a></div>`;
   $('#lancar').onclick = () => { faixa(); novoForm(false); render(); };
   $('#atualizar').onclick = telaPainel;
   document.querySelectorAll('[data-pcli]').forEach(b => b.onclick = () => { LS.set('painel_cli', b.dataset.pcli); telaPainel(); });
+  document.querySelectorAll('[data-pmes]').forEach(b => b.onclick = () => { const d = new Date(+P.mes.slice(0, 4), +P.mes.slice(5, 7) - 1 + +b.dataset.pmes, 1); PMES = isoDe(d).slice(0, 7); if (PMES >= hoje().slice(0, 7)) PMES = ''; telaPainel(); });
+  document.querySelectorAll('[data-kpi]').forEach(b => b.onclick = () => { const x = [...document.querySelectorAll('.cli .sec')].find(e => e.textContent.startsWith(b.dataset.kpi)); if (x) { x.scrollIntoView({ behavior: 'smooth' }); window.scrollBy(0, -70); } });
+  document.querySelectorAll('[data-dia]').forEach(c => c.onclick = async () => {
+    const [k, iso] = c.dataset.dia.split(':'), box = $('#dia_' + k); if (!box) return;
+    box.innerHTML = `<div class="card" style="margin-top:8px;background:#f7f8fa"><b>${dm(iso)}</b> · carregando…</div>`;
+    try {
+      const ls = await call('lancamentosDia', LS.get('pin'), k, iso);
+      box.innerHTML = `<div class="card" style="margin-top:8px;background:#f7f8fa"><div style="display:flex;justify-content:space-between"><b>Lançamentos de ${dm(iso)}</b><a href="#" data-fechadia="${k}">fechar</a></div>
+        ${ls.length ? ls.map(l => `<div class="cr ${l.status === 'Executado' ? 'exec' : l.status === 'Em andamento' ? 'parcial' : 'nao'}"><b>${esc(l.areas.join(', '))}</b> – ${esc(l.status)}<div class="m">${esc(l.quem)}: ${esc(l.atividade)}${l.obs ? ' (' + esc(l.obs) + ')' : ''}</div>
+          ${l.fotos.length ? `<div class="m">${l.fotos.map((id, n) => `<a href="https://drive.google.com/file/d/${esc(id)}" target="_blank" rel="noopener">foto ${n + 1}</a>`).join(' · ')}</div>` : ''}${l.problema ? `<div class="m" style="color:var(--verm)">NC: ${esc(l.problema)}</div>` : ''}</div>`).join('') : '<div class="dica">Nenhum lançamento no app neste dia.</div>'}</div>`;
+      const f = box.querySelector('[data-fechadia]'); if (f) f.onclick = e => { e.preventDefault(); box.innerHTML = ''; };
+    } catch (e) { box.innerHTML = `<div class="msg erro">${esc(e.message)}</div>`; }
+  });
   ligarAbas();
-  document.querySelectorAll('[data-irduv]').forEach(a => a.onclick = e => { e.preventDefault(); telaDuvidas(); });
+  document.querySelectorAll('[data-irduv]').forEach(a => a.onclick = e => { e.preventDefault(); FDUV.cli = a.dataset.irduv || ''; telaDuvidas(); });
   document.querySelectorAll('[data-ircr]').forEach(a => a.onclick = e => { e.preventDefault(); telaCrono(a.dataset.ircr, segunda(hoje())); });
   document.querySelectorAll('[data-irped]').forEach(a => a.onclick = e => { e.preventDefault(); PF = null; telaPedido(a.dataset.irped); });
   document.querySelectorAll('[data-papr]').forEach(b => b.onclick = async () => {
@@ -694,7 +794,7 @@ async function telaPainel() {
     try { await call('statusPedido', { pin: LS.get('pin'), id, acao, quem: NOME || GESTOR, motivo }); PED = null; telaPainel(); }
     catch (e) { b.disabled = false; b.textContent = 'Erro: ' + e.message; }
   });
-  $('#sair').onclick = e => { e.preventDefault(); LS.del('pin'); GESTOR = ''; NOME = ''; DUV = null; NDUV = ''; INV = null; NINV = ''; faixa(); telaPin(); };
+  $('#sair').onclick = e => { e.preventDefault(); if (confirm('Sair e trocar o PIN deste aparelho?')) sair(); };
 }
 
 // ---------- abas e dúvidas dos relatórios ----------
@@ -722,7 +822,7 @@ function contarDuvidas() {
   const el = $('#nduv'); if (el) el.textContent = NDUV;
 }
 async function carregarDuvidas() {
-  try { const r = await call('duvidas', LS.get('pin')); DUV = r.lista; contarDuvidas(); return r; } catch (e) { return null; }
+  try { const r = await call('duvidas', LS.get('pin')); CACHE.set('duvidas', r); DUV = r.lista; contarDuvidas(); return r; } catch (e) { const c = CACHE.get('duvidas'); if (c && !DUV) { DUV = c.lista; contarDuvidas(); } return null; }
 }
 // respostas rápidas conforme o assunto da dúvida
 function rapidas(d) {
@@ -737,51 +837,80 @@ function rapidas(d) {
   return op;
 }
 let verResp = false;
+const FDUV = { cli: '', tipo: '', busca: '' }; // filtros da aba Dúvidas
+const TIPOS_DUV = [['acesso', 'Acesso', /acesso|corda|pta|andaime|gôndola|gondola|pé no chão|linha de vida/], ['foto', 'Fotos', /foto/],
+  ['situacao', 'Situação', /conclu|finaliz|execu|pendente|a confirmar|reagend|status/], ['nc', 'NC / risco', /nc-|risco|não conformidade/]];
+const tipoDuv = d => { const t = d.texto.toLowerCase(), x = TIPOS_DUV.find(([, , re]) => re.test(t)); return x ? x[0] : 'outras'; };
 async function telaDuvidas() {
-  $('#barra').classList.add('oculto'); faixa('Dúvidas dos relatórios'); window.scrollTo(0, 0);
-  $('#app').innerHTML = abas('duvidas') + '<div class="card">Carregando as dúvidas…</div>'; ligarAbas();
-  const r = await carregarDuvidas();
-  if (!r) { $('#app').innerHTML = abas('duvidas') + '<div class="card msg erro">Não consegui carregar as dúvidas. Verifique a internet.</div>'; ligarAbas(); return; }
-  desenharDuvidas(r.atualizado);
+  $('#barra').classList.add('oculto'); faixa('Dúvidas dos relatórios'); window.scrollTo(0, 0); verResp = false; // abre sempre em "Sem resposta"
+  $('#app').innerHTML = abas('duvidas') + esqueleto(3); ligarAbas();
+  await comCache('duvidas', () => call('duvidas', LS.get('pin')), r => { DUV = r.lista; contarDuvidas(); desenharDuvidas(r.atualizado); },
+    () => { $('#app').innerHTML = abas('duvidas') + '<div class="card msg erro">Não consegui carregar as dúvidas. Verifique a internet.</div>'; ligarAbas(); });
 }
-function desenharDuvidas(atualizado) {
+function desenharDuvidas(atualizado, abrirCorr) {
+  const filtro = d => (!FDUV.cli || d.cliente === FDUV.cli) && (!FDUV.tipo || tipoDuv(d) === FDUV.tipo) && (!FDUV.busca || d.texto.toLowerCase().includes(FDUV.busca.toLowerCase()));
   const abertas = DUV.filter(d => !d.respostas.length), resp = DUV.filter(d => d.respostas.length);
-  const lista = verResp ? resp : abertas;
-  const quem = LS.get('responsavel') || (NOME ? NOME.split(' ')[0] : '');
-  const multi = new Set(DUV.map(d => d.cliente)).size > 1;
+  const lista = (verResp ? resp : abertas).filter(filtro);
+  const quem = LS.get('responsavel') || NOME || '';
+  const clis = [...new Set(DUV.map(d => d.cliente))], multi = clis.length > 1;
+  const nomeCli = k => CFG.clientes[k] ? nomeCurto(k) : k;
+  const form = (d, i) => `<div class="chips" style="margin-top:6px">${rapidas(d).map(o => `<button class="chip" data-rap="${i}">${esc(o)}</button>`).join('')}</div>
+      <textarea id="r${i}" style="margin-top:8px;min-height:60px" placeholder="${d.respostas.length ? 'Escreva a resposta corrigida' : 'Escreva a resposta'}"></textarea>
+      <div class="addbtns"><label>📷 Anexar foto que falta<input type="file" accept="image/*" data-fduv="${i}"></label></div><div class="dica" id="fd${i}"></div>
+      <button class="btn" style="margin-top:8px;font-size:15px;padding:11px" data-resp="${i}">Enviar resposta</button>`;
   const item = (d, i) => `<div class="card duv ${d.respostas.length ? 'resp' : ''}">
-      ${multi ? `<span class="tag c">${esc(CFG.clientes[d.cliente] ? CFG.clientes[d.cliente].nome.replace(/^Shopping /, '') : d.cliente)}</span>` : ''}
+      ${multi ? `<span class="tag c">${esc(nomeCli(d.cliente))}</span>` : ''}<span class="tag c">${esc((TIPOS_DUV.find(([k]) => k === tipoDuv(d)) || [0, 'Outras'])[1])}</span>
       <div class="txt">${esc(d.texto)}</div>
-      ${d.respostas.map(x => `<div class="resposta">${esc(x.resposta)}<div class="m">${esc(x.quem)} · ${esc(x.em)}</div></div>`).join('')}
-      ${d.respostas.length ? '<div class="dica">Respondida. Sai da lista quando o relatório for corrigido (rotina das 8h).</div>' : ''}
-      <div class="chips" style="margin-top:6px">${rapidas(d).map(o => `<button class="chip" data-rap="${i}">${esc(o)}</button>`).join('')}</div>
-      <textarea id="r${i}" style="margin-top:8px;min-height:60px" placeholder="${d.respostas.length ? 'Complementar a resposta' : 'Escreva a resposta'}"></textarea>
-      <button class="btn" style="margin-top:8px;font-size:15px;padding:11px" data-resp="${i}">Enviar resposta</button>
+      ${d.respostas.map(x => `<div class="resposta">✓ ${esc(x.resposta)}<div class="m">${esc(x.quem)} · ${esc(x.em)}</div></div>`).join('')}
+      ${d.respostas.length ? `<div class="dica">Respondida. Sai da lista quando o relatório for corrigido (no dia útil seguinte).</div>
+        ${abrirCorr === i ? form(d, i) : `<button class="btn sec" style="font-size:14px;padding:10px" data-corr="${i}">Corrigir resposta</button>`}` : form(d, i)}
       <div class="msg" id="m${i}"></div></div>`;
   $('#app').innerHTML = `${abas('duvidas')}
     <div class="card"><h2>Dúvidas dos relatórios</h2>
+      <div class="linha"><b>${DUV.length}</b> dúvida(s) no total · <b>${abertas.length}</b> sem resposta</div>
       <div class="dica">Responda o que souber: se a atividade foi concluída, qual foi o acesso, qual é o local da foto… ${atualizado ? 'Lista de ' + atualizado.slice(8, 10) + '/' + atualizado.slice(5, 7) + ' às ' + atualizado.slice(11) + '.' : ''}</div>
       <label class="l req" style="margin-top:10px">Seu nome</label><input type="text" id="quemResp" value="${esc(quem)}">
       <div class="seg" style="grid-template-columns:1fr 1fr;margin-top:10px">
-        <button class="chip ${verResp ? '' : 'on'}" data-ver="0">Sem resposta (${abertas.length})</button>
-        <button class="chip ${verResp ? 'on' : ''}" data-ver="1">Respondidas (${resp.length})</button></div></div>
-    ${lista.length ? lista.map(d => item(d, DUV.indexOf(d))).join('') : `<div class="card dica">${verResp ? 'Nenhuma dúvida respondida ainda.' : 'Nenhuma dúvida sem resposta. 👍'}</div>`}`;
+        <button class="chip ${verResp ? '' : 'on'}" data-ver="0">Sem resposta (${abertas.filter(filtro).length})</button>
+        <button class="chip ${verResp ? 'on' : ''}" data-ver="1">Respondidas (${resp.filter(filtro).length})</button></div>
+      ${multi ? `<div class="chips" style="margin-top:8px"><button class="chip ${FDUV.cli ? '' : 'on'}" data-fcli="">Todos</button>${clis.map(k => `<button class="chip ${FDUV.cli === k ? 'on' : ''}" data-fcli="${k}">${esc(nomeCli(k))}</button>`).join('')}</div>` : ''}
+      <div class="chips" style="margin-top:8px"><button class="chip ${FDUV.tipo ? '' : 'on'}" data-ftipo="">Todos os tipos</button>${[...TIPOS_DUV.map(([k, t]) => [k, t]), ['outras', 'Outras']].map(([k, t]) => `<button class="chip ${FDUV.tipo === k ? 'on' : ''}" data-ftipo="${k}">${t}</button>`).join('')}</div>
+      <input type="text" id="buscaDuv" style="margin-top:8px" value="${esc(FDUV.busca)}" placeholder="🔍 Buscar (área, data, palavra…)"></div>
+    ${lista.length ? lista.slice(0, verResp ? 30 : 200).map(d => item(d, DUV.indexOf(d))).join('') : `<div class="card dica">${verResp ? 'Nenhuma dúvida respondida com esse filtro.' : 'Nenhuma dúvida sem resposta com esse filtro. 👍'}</div>`}
+    ${verResp && lista.length > 30 ? `<div class="dica" style="text-align:center">Mostrando 30 de ${lista.length}. Use a busca para achar as outras.</div>` : ''}`;
   ligarAbas();
   $('#quemResp').oninput = e => LS.set('responsavel', e.target.value.trim());
+  const bz = $('#buscaDuv'); let tb = 0;
+  bz.oninput = () => { clearTimeout(tb); tb = setTimeout(() => { FDUV.busca = bz.value.trim(); desenharDuvidas(atualizado); const n = $('#buscaDuv'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 350); };
   document.querySelectorAll('[data-ver]').forEach(b => b.onclick = () => { verResp = b.dataset.ver === '1'; desenharDuvidas(atualizado); });
+  document.querySelectorAll('[data-fcli]').forEach(b => b.onclick = () => { FDUV.cli = b.dataset.fcli; desenharDuvidas(atualizado); });
+  document.querySelectorAll('[data-ftipo]').forEach(b => b.onclick = () => { FDUV.tipo = b.dataset.ftipo; desenharDuvidas(atualizado); });
+  document.querySelectorAll('[data-corr]').forEach(b => b.onclick = () => { const y = window.scrollY; desenharDuvidas(atualizado, +b.dataset.corr); window.scrollTo(0, y); });
   document.querySelectorAll('[data-rap]').forEach(b => b.onclick = () => {
     const ta = $('#r' + b.dataset.rap); ta.value = ta.value.trim() ? ta.value.trim() + '; ' + b.textContent : b.textContent; ta.focus();
   });
+  const fotosDuv = {};
+  document.querySelectorAll('[data-fduv]').forEach(inp => inp.onchange = async () => {
+    const i = +inp.dataset.fduv, f = inp.files[0]; if (!f) return;
+    try { const r = await reduzir(f); fotosDuv[i] = { ...r, hash: await hashArquivo(f) }; $('#fd' + i).innerHTML = `<img src="${r.url}" style="width:86px;height:86px;object-fit:cover;border-radius:8px;vertical-align:middle"> foto anexada`; }
+    catch (e) { $('#fd' + i).textContent = e.message; }
+  });
   document.querySelectorAll('[data-resp]').forEach(b => b.onclick = async () => {
-    const i = +b.dataset.resp, d = DUV[i], m = $('#m' + i), txt = $('#r' + i).value.trim(), nome = $('#quemResp').value.trim();
-    if (!txt) { m.className = 'msg erro'; m.textContent = 'Escreva a resposta (ou toque numa opção acima).'; return; }
+    const i = +b.dataset.resp, d = DUV[i], m = $('#m' + i), nome = $('#quemResp').value.trim();
+    let txt = $('#r' + i).value.trim();
+    if (!txt && !fotosDuv[i]) { m.className = 'msg erro'; m.textContent = 'Escreva a resposta (ou toque numa opção acima).'; return; }
     if (!nome) { m.className = 'msg erro'; m.textContent = 'Informe seu nome no alto da página.'; return; }
     b.disabled = true; m.className = 'msg'; m.textContent = 'Enviando…';
     try {
+      if (fotosDuv[i]) {
+        m.textContent = 'Enviando a foto…';
+        const f = fotosDuv[i], r = await call('salvarFoto', { pin: LS.get('pin'), cliente: d.cliente, data: hoje(), tipo: 'duvida', hora: '0000', hash: f.hash, base64: f.base64 });
+        txt = (txt ? txt + ' · ' : '') + (r.repetida ? 'Foto já enviada em ' + r.data : 'Foto: https://drive.google.com/file/d/' + r.id);
+      }
       await call('responderDuvida', { pin: LS.get('pin'), cliente: d.cliente, id: d.id, texto: d.texto, resposta: txt, quem: nome });
       const agora = new Date();
       d.respostas.push({ resposta: txt, quem: nome, em: String(agora.getDate()).padStart(2, '0') + '/' + String(agora.getMonth() + 1).padStart(2, '0') + ' ' + agora.toTimeString().slice(0, 5) });
-      contarDuvidas(); desenharDuvidas(atualizado);
+      contarDuvidas(); const y = window.scrollY; desenharDuvidas(atualizado); window.scrollTo(0, y);
     } catch (e) {
       if (/PIN/.test(e.message)) { LS.del('pin'); return telaPin(e.message); }
       b.disabled = false; m.className = 'msg erro'; m.textContent = 'Não enviou: ' + e.message;
@@ -793,12 +922,12 @@ function desenharDuvidas(atualizado) {
 let IF = null; // formulário do inventário
 const nomeCurto = k => CFG.clientes[k].nome.replace(/^Shopping /, '').replace(/ Grand Rio$/, '');
 async function carregarInventario() {
-  try { INV = await call('inventario', LS.get('pin')); marcarInv(); return INV; } catch (e) { return null; }
+  try { INV = await call('inventario', LS.get('pin')); CACHE.set('inventario', INV); marcarInv(); return INV; } catch (e) { if (!INV && (INV = CACHE.get('inventario'))) { marcarInv(); return INV; } return null; }
 }
 function marcarInv() {
   if (!INV) return;
   const falta = PERM.filter(k => INV.locais[k] && !INV.locais[k].atual);
-  NINV = falta.length ? String(falta.length) : '';
+  NINV = falta.length && !GESTOR && !ehGeral() ? String(falta.length) : '';
   const el = $('#ninv'); if (el) el.textContent = NINV;
   const av = $('#avisoInv'); if (!av) return;
   const ks = F && F.cliente ? [F.cliente].filter(k => falta.includes(k)) : (GESTOR ? [] : falta);
@@ -829,7 +958,7 @@ function novoInv(k) {
 async function telaInventario(k) {
   $('#barra').classList.add('oculto'); faixa('Inventário de material consumível'); window.scrollTo(0, 0);
   if (!INV) {
-    $('#app').innerHTML = abas('inventario') + '<div class="card">Carregando o inventário…</div>'; ligarAbas();
+    $('#app').innerHTML = abas('inventario') + esqueleto(3); ligarAbas();
     if (!await carregarInventario()) { $('#app').innerHTML = abas('inventario') + '<div class="card msg erro">Não consegui carregar o inventário. Verifique a internet.</div>'; ligarAbas(); return; }
   }
   const cli = k || (IF && IF.cliente) || (F && PERM.includes(F.cliente) ? F.cliente : '') || (PERM.length === 1 ? PERM[0] : '');
@@ -936,7 +1065,7 @@ function ligarSubMat() {
   document.querySelectorAll('[data-sub]').forEach(b => b.onclick = () => { LS.set('sub_mat', b.dataset.sub); b.dataset.sub === 'pedido' ? telaPedido(IF && IF.cliente) : telaInventario(PF && PF.cliente); });
 }
 const mesExt = m => MESES[+m.slice(5) - 1] + '/' + m.slice(0, 4);
-async function carregarPedidos() { try { PED = await call('pedidos', LS.get('pin')); return PED; } catch (e) { return null; } }
+async function carregarPedidos() { try { PED = await call('pedidos', LS.get('pin')); CACHE.set('pedidos', PED); return PED; } catch (e) { return (PED = PED || CACHE.get('pedidos')); } }
 // pedido aberto do contrato (rascunho ou enviado) ou um novo, sugerido pelo estoque: mínimo − estoque atual, nunca negativo
 function novoPedido(k, forcarNovo) {
   const L = PED.locais[k], aberto = !forcarNovo && L.pedidos.find(p => ['rascunho', 'enviado', 'aprovado'].includes(p.status));
@@ -959,7 +1088,7 @@ function textoPedido(p, k) {
 async function telaPedido(k) {
   $('#barra').classList.add('oculto'); faixa('Pedido de material do mês'); window.scrollTo(0, 0); LS.set('sub_mat', 'pedido');
   if (!PED) {
-    $('#app').innerHTML = abas('inventario') + subMat('pedido') + '<div class="card">Carregando os pedidos…</div>'; ligarAbas(); ligarSubMat();
+    $('#app').innerHTML = abas('inventario') + subMat('pedido') + esqueleto(3); ligarAbas(); ligarSubMat();
     if (!await carregarPedidos()) { $('#app').innerHTML = abas('inventario') + subMat('pedido') + '<div class="card msg erro">Não consegui carregar os pedidos. Verifique a internet.</div>'; ligarAbas(); ligarSubMat(); return; }
   }
   const cli = k || (PF && PF.cliente) || (IF && IF.cliente) || (F && PERM.includes(F.cliente) ? F.cliente : '') || (PERM.length === 1 ? PERM[0] : '');
@@ -1073,10 +1202,10 @@ async function telaCrono(k, semana) {
   CRS = semana || CRS || segunda(hoje()); CRE = null;
   if (!CRK) { CR = null; return desenharCrono(); }
   LS.set('cr_cli', CRK);
-  $('#app').innerHTML = cabCrono() + '<div class="card">Carregando o cronograma…</div>'; ligarCabCrono();
-  try { CR = await call('cronograma', LS.get('pin'), CRK, CRS); CRS = CR.semana; }
-  catch (e) { if (/PIN/.test(e.message)) { LS.del('pin'); return telaPin(e.message); } $('#app').innerHTML = cabCrono() + `<div class="card msg erro">Não consegui carregar: ${esc(e.message)}</div>`; ligarCabCrono(); return; }
-  desenharCrono();
+  $('#app').innerHTML = cabCrono() + esqueleto(3); ligarCabCrono();
+  const kk = CRK, ss = CRS;
+  await comCache('crono_' + kk + '_' + ss, () => call('cronograma', LS.get('pin'), kk, ss), r => { if (CRE) return; CR = r; CRS = r.semana; desenharCrono(); },
+    e => { $('#app').innerHTML = cabCrono() + `<div class="card msg erro">Não consegui carregar: ${esc(e.message)}</div>`; ligarCabCrono(); });
 }
 function cabCrono() {
   const fim = somaDias(CRS, 6);
@@ -1159,19 +1288,39 @@ function desenharEdCrono(msg, ok) {
     catch (e) { m.className = 'msg erro'; m.textContent = 'Não salvou: ' + e.message; }
   };
 }
-function ehGeral() { return PERM.length === Object.keys(CFG.clientes).length; }
+function ehGeral() { return GERAL || PERM.length === Object.keys(CFG.clientes).length; }
 
 // ---------- início ----------
 async function iniciar() {
-  try { CFG = await call('getConfig'); }
-  catch (e) { $('#app').innerHTML = `<div class="card msg erro">Sem conexão com o servidor: ${esc(e.message)}</div>`; return; }
   $('#enviar').onclick = enviar;
-  if (!LS.get('pin')) return telaPin();
-  try { const r = await call('perfil', LS.get('pin')); PERM = r.locais; GESTOR = r.gestor; NOME = r.nome || ''; }
-  catch (e) { LS.del('pin'); return telaPin(/PIN/.test(e.message) ? 'O PIN deste celular mudou. Digite o novo PIN.' : e.message); }
+  const pin = LS.get('pin');
+  // validade: sem usar o app por 30 dias (equipe) ou 7 dias (gestor e PIN geral), pede o PIN de novo
+  if (pin && Date.now() - Number(LS.get('pin_uso') || Date.now()) > Number(LS.get('pin_expira') || 30) * 864e5)
+    return CFG = (await call('getConfig').catch(() => null)), sair('Faz mais de ' + (LS.get('pin_expira') || 30) + ' dias que o app não é usado neste aparelho. Digite o PIN de novo.');
+  const c = pin ? CACHE.get('inicio') : null;
+  if (c && c.perfil) { // abre na hora com a cópia do aparelho; a resposta do servidor confere o PIN logo depois
+    CFG = c.config; aplicarPerfil(c.perfil, pin); abrirApp();
+    const r = await call('inicio', pin, APARELHO).catch(() => null);
+    if (!r) return;
+    if (r.erro) return /PIN/.test(r.erro) ? sair('O PIN deste celular mudou. Digite o novo PIN.') : null;
+    const mudou = JSON.stringify(r) !== JSON.stringify(c);
+    CACHE.set('inicio', r); CFG = r.config; aplicarPerfil(r.perfil, pin);
+    if (mudou && !MEXEU && !GESTOR) render();
+    return;
+  }
+  let r;
+  try { r = await call('inicio', pin || '', APARELHO); CFG = r.config; }
+  catch (e) { $('#app').innerHTML = `<div class="card msg erro">Sem conexão com o servidor: ${esc(e.message)}</div>`; return; }
+  if (!pin) return telaPin();
+  if (r.erro) return /PIN/.test(r.erro) ? sair('O PIN deste celular mudou. Digite o novo PIN.') : ($('#app').innerHTML = `<div class="card msg erro">${esc(r.erro)}</div>`);
+  CACHE.set('inicio', r);
+  aplicarPerfil(r.perfil, pin); abrirApp();
+}
+function abrirApp() {
   novoForm(false);
   GESTOR ? telaPainel() : render();
-  carregarDuvidas(); carregarInventario(); carregarFila().then(() => esvaziarFila());
+  // em segundo plano, um de cada vez (para não disputar a internet fraca com a tela aberta)
+  setTimeout(async () => { await carregarDuvidas(); await carregarInventario(); await carregarFila(); esvaziarFila(); if (PERM.length) carregarPedidos(); }, 300);
 }
 if ((window.google && google.script) || window.OA_API) iniciar();
 else { const s = document.createElement('script'); s.src = 'simulador_local.js'; s.onload = iniciar; document.head.appendChild(s); }

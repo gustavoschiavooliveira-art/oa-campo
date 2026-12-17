@@ -106,11 +106,12 @@
   .inv.falta { border-color:var(--verm); }
   .inv .top { display:flex; gap:6px; } .inv .top input { font-weight:600; }
   .inv .top button { flex:none; width:40px; border:1px solid var(--borda); background:#fff; border-radius:9px; font-size:18px; color:var(--cinza); }
-  .inv .qt { display:grid; grid-template-columns:1fr 90px; gap:6px; margin:6px 0; }
+  .inv .qt { display:grid; grid-template-columns:1fr 1fr 64px; gap:6px; margin:6px 0 0; align-items:end; }
+  .inv .qt label { min-width:0; } .inv .qt label input { width:100%; }
+  .inv .qt label { font-size:12px; color:var(--cinza); font-weight:600; } .inv .qt label input { margin-top:2px; font-weight:400; color:var(--texto); }
+  .inv .cota { font-size:12.5px; color:var(--cinza); margin-top:4px; } .inv .cota b { color:var(--texto); }
   .inv input { padding:9px 10px; }
   .inv .seg { grid-template-columns:repeat(3, 1fr); } .inv .seg .chip { padding:8px 4px; font-size:14px; }
-  .chip.est-Ruim.on { background:var(--verm); border-color:var(--verm); } .chip.est-Regular.on { background:var(--amar); border-color:var(--amar); }
-  .chip.est-Bom.on { background:var(--verde); border-color:var(--verde); }
   .lembrete { border-left:4px solid var(--verm); } .lembrete.ok { border-left-color:var(--amar); }
 </style>
 <title>OA Campo – Oliveira Alpinismo</title>
@@ -463,11 +464,11 @@ async function telaPainel() {
       ${a.falta_foto ? `<div class="item"><span class="tag">FOTO</span>${a.falta_foto} lançamento(s) sem todas as fotos</div>` : ''}
       ${a.nao_processados ? `<div class="item"><span class="tag c">APP</span>${a.nao_processados} lançamento(s) do app ainda não entraram no relatório<div class="m">entram na rotina das 8h</div></div>` : ''}
       ${duv ? `<div class="item"><span class="tag">DÚVIDA</span><a href="#" data-irduv>${duv} dúvida(s) do relatório – responder</a></div>` : ''}
-      ${iv ? '' : `<div class="item ${ivAtraso ? 'alto' : ''}"><span class="tag ${ivAtraso ? 'v' : ''}">INVENTÁRIO</span>Inventário de material ${ivAtraso ? 'atrasado' : 'não enviado'}<div class="m">prazo até ${dm(P.inv_prazo)}</div></div>`}
-      <div class="sec">Inventário de material – ${MESES[+P.inv_mes.slice(5) - 1]}</div>
-      ${iv ? `<div class="item ok"><span class="tag ok">ENVIADO</span>${dm(iv.enviado.slice(0, 10))} por ${esc(iv.quem)} · ${iv.itens.length} itens${iv.itens.some(i => i.estado === 'Ruim') ? ` · <b style="color:var(--verm)">${iv.itens.filter(i => i.estado === 'Ruim').length} em estado ruim</b>` : ''}
+      ${iv ? '' : `<div class="item ${ivAtraso ? 'alto' : ''}"><span class="tag ${ivAtraso ? 'v' : ''}">INVENTÁRIO</span>Inventário de material consumível ${ivAtraso ? 'atrasado' : 'não enviado'}<div class="m">prazo até ${dm(P.inv_prazo)}</div></div>`}
+      <div class="sec">Material consumível – ${MESES[+P.inv_mes.slice(5) - 1]}</div>
+      ${iv ? `<div class="item ok"><span class="tag ok">ENVIADO</span>${dm(iv.enviado.slice(0, 10))} por ${esc(iv.quem)} · ${iv.itens.length} itens · <b>${iv.itens.filter(i => +i.pedir > 0).length} a repor</b>
           ${iv.link ? `<div class="m"><a href="${esc(iv.link)}" target="_blank" rel="noopener">Abrir no Drive</a></div>` : ''}</div>
-        <details><summary>Ver os itens</summary><ul>${iv.itens.map(i => `<li>${esc(i.material)}: <b>${esc(i.qtd)}</b> ${esc(i.unidade || '')} – <span style="color:${i.estado === 'Ruim' ? 'var(--verm)' : i.estado === 'Regular' ? 'var(--amar)' : 'var(--verde)'}">${esc(i.estado)}</span>${i.obs ? ' (' + esc(i.obs) + ')' : ''}</li>`).join('')}</ul></details>`
+        <details><summary>Ver os itens (estoque e o que precisa)</summary><ul>${iv.itens.map(i => `<li>${esc(i.material)}: tem <b>${esc(i.tem)}</b> ${esc(i.unidade || '')}${+i.pedir > 0 ? ` · <b style="color:var(--verm)">precisa ${esc(i.pedir)}</b>` : ' · não precisa'}${i.obs ? ' (' + esc(i.obs) + ')' : ''}</li>`).join('')}</ul></details>`
         : `<div class="dica">${ivAtraso ? 'Atrasado: o prazo era ' + dm(P.inv_prazo) + '.' : 'Ainda não enviado. Prazo até ' + dm(P.inv_prazo) + '.'}</div>`}
       <div class="sec">Pedidos do cliente em aberto (${ps.length})</div>
       ${ps.length ? ps.map(p => `<div class="item ${p.status === 'PENDENTE' ? 'alto' : ''}"><span class="tag ${p.status === 'PENDENTE' ? 'v' : ''}">${esc(p.status)}</span>${esc(p.oque)}
@@ -597,18 +598,19 @@ function marcarInv() {
   const av = $('#avisoInv'); if (!av) return;
   const ks = F && F.cliente ? [F.cliente].filter(k => falta.includes(k)) : (GESTOR ? [] : falta);
   const atraso = hoje() > INV.prazo;
-  av.innerHTML = ks.length ? `<div class="card lembrete ${atraso ? '' : 'ok'}"><b>Inventário de material de ${MESES[+INV.mes.slice(5) - 1]}${GESTOR || PERM.length > 1 ? ' – ' + ks.map(nomeCurto).join(', ') : ''}</b>
+  av.innerHTML = ks.length ? `<div class="card lembrete ${atraso ? '' : 'ok'}"><b>Inventário de material consumível de ${MESES[+INV.mes.slice(5) - 1]}${GESTOR || PERM.length > 1 ? ' – ' + ks.map(nomeCurto).join(', ') : ''}</b>
     <div class="dica">${atraso ? 'Está atrasado: o prazo era ' + dm(INV.prazo) + '.' : 'Preencha até ' + dm(INV.prazo) + '.'} <a href="#" id="irInv">Preencher agora</a></div></div>` : '';
   const ir = $('#irInv'); if (ir) ir.onclick = e => { e.preventDefault(); telaInventario(ks[0]); };
 }
 function novoInv(k) {
-  const L = INV.locais[k] || {}, base = L.atual || L.anterior;
+  const L = INV.locais[k] || {}, base = L.atual || L.anterior, str = v => v === '' || v === null || v === undefined ? '' : String(v);
+  // atual: volta como foi enviado; anterior/lista padrão: estoque em branco e "precisa" já com o padrão do mês (0 se é só quando pedir)
   IF = { cliente: k, quem: LS.get('responsavel') || (NOME && !GESTOR ? NOME : ''), origem: L.atual ? 'atual' : L.anterior ? 'anterior' : 'base',
-    itens: base ? base.itens.map(i => ({ material: i.material, qtd: i.qtd === '' ? '' : String(i.qtd), unidade: i.unidade || '', estado: L.atual ? i.estado : '', obs: L.atual ? (i.obs || '') : '' }))
-                : INV.base.map(([m, u]) => ({ material: m, qtd: '', unidade: u, estado: '', obs: '' })) };
+    itens: L.atual ? L.atual.itens.map(i => ({ material: i.material, unidade: i.unidade || '', cota: i.cota, tem: str(i.tem), pedir: str(i.pedir), obs: i.obs || '' }))
+      : (base ? base.itens.map(i => [i.material, i.unidade, i.cota]) : (L.base || [])).map(([m, u, c]) => ({ material: m, unidade: u || '', cota: c === '' ? null : c, tem: '', pedir: str(c === null || c === '' ? 0 : c), obs: '' })) };
 }
 async function telaInventario(k) {
-  $('#barra').classList.add('oculto'); faixa('Inventário de material'); window.scrollTo(0, 0);
+  $('#barra').classList.add('oculto'); faixa('Inventário de material consumível'); window.scrollTo(0, 0);
   if (!INV) {
     $('#app').innerHTML = abas('inventario') + '<div class="card">Carregando o inventário…</div>'; ligarAbas();
     if (!await carregarInventario()) { $('#app').innerHTML = abas('inventario') + '<div class="card msg erro">Não consegui carregar o inventário. Verifique a internet.</div>'; ligarAbas(); return; }
@@ -627,17 +629,18 @@ function desenharInv(msg, ok) {
     : `<div class="item ${atraso ? 'alto' : ''}"><span class="tag ${atraso ? 'v' : ''}">${atraso ? 'ATRASADO' : 'PENDENTE'}</span>${atraso ? 'O prazo era ' + dm(INV.prazo) : 'Prazo: até ' + dm(INV.prazo)}</div>`;
   const it = (i, n) => `<div class="inv ${i.falta ? 'falta' : ''}">
       <div class="top"><input type="text" data-if="material" data-i="${n}" value="${esc(i.material)}" placeholder="Material"><button data-rmi="${n}" title="Tirar da lista">×</button></div>
-      <div class="qt"><input type="number" inputmode="decimal" min="0" step="any" data-if="qtd" data-i="${n}" value="${esc(i.qtd)}" placeholder="Quantidade"><input type="text" data-if="unidade" data-i="${n}" value="${esc(i.unidade)}" placeholder="un., m, L"></div>
-      <div class="seg">${['Bom', 'Regular', 'Ruim'].map(e => `<button class="chip est-${e} ${i.estado === e ? 'on' : ''}" data-est="${n}:${e}">${e}</button>`).join('')}</div>
-      <input type="text" style="margin-top:6px" data-if="obs" data-i="${n}" value="${esc(i.obs)}" placeholder="Observação (ex.: corda com desgaste, falta 1)"></div>`;
+      <div class="cota">${i.cota === null || i.cota === undefined || i.cota === '' ? 'Só quando pedir' : `Padrão do mês: <b>${esc(i.cota)} ${esc(i.unidade)}</b>`}</div>
+      <div class="qt"><label>Tem no estoque<input type="number" inputmode="decimal" min="0" step="any" data-if="tem" data-i="${n}" value="${esc(i.tem)}" placeholder="?"></label>
+        <label>Precisa para o mês<input type="number" inputmode="decimal" min="0" step="any" data-if="pedir" data-i="${n}" value="${esc(i.pedir)}"></label>
+        <label>Unid.<input type="text" data-if="unidade" data-i="${n}" value="${esc(i.unidade)}" placeholder="un."></label></div>
+      <input type="text" style="margin-top:6px" data-if="obs" data-i="${n}" value="${esc(i.obs)}" placeholder="Observação (ex.: acabou no dia 10, chegou faltando)"></div>`;
   $('#app').innerHTML = `${abas('inventario')}
-    <div class="card"><h2>Inventário de material – ${mesTxt}</h2>
-      <div class="dica" style="margin-top:-4px">Todo mês, até o dia ${INV.prazo.slice(8)}, conte o material do contrato e marque o estado de cada item.</div>
+    <div class="card"><h2>Material consumível – ${mesTxt}</h2>
+      <div class="dica" style="margin-top:-4px">Todo mês, até o dia ${INV.prazo.slice(8)}, conte o material consumível que sobrou no contrato e diga quanto precisa para o próximo mês.</div>
       ${PERM.length > 1 ? `<label class="l req" style="margin-top:10px">Contrato</label><div class="seg">${PERM.map(c => `<button class="chip ${k === c ? 'on' : ''}" data-icli="${c}">${esc(nomeCurto(c))}${INV.locais[c] && INV.locais[c].atual ? ' ✓' : ''}</button>`).join('')}</div>` : ''}
       ${st}</div>
     ${k ? `<div class="card"><h2>Material</h2>
-      ${IF.origem === 'anterior' ? '<div class="dica" style="margin:-4px 0 8px">A lista veio do inventário anterior: confira as quantidades e marque o estado de cada item.</div>' : ''}
-      ${IF.origem === 'base' ? '<div class="dica" style="margin:-4px 0 8px">Lista sugerida: corrija os nomes, tire o que não existe no contrato e inclua o que faltar.</div>' : ''}
+      <div class="dica" style="margin:-4px 0 8px">Em cada item: quanto <b>tem no estoque</b> agora e quanto <b>precisa</b> para o mês (já vem com o padrão; mude se precisar de mais ou de menos). Item que só vem quando pedir: deixe 0 se não precisar.</div>
       ${IF.itens.map(it).join('')}
       <button class="btn sec" id="maisItem">+ Incluir material</button></div>
     <div class="card"><label class="l req">Seu nome</label><input type="text" id="invQuem" value="${esc(IF.quem)}">
@@ -647,21 +650,20 @@ function desenharInv(msg, ok) {
   document.querySelectorAll('[data-icli]').forEach(b => b.onclick = () => { novoInv(b.dataset.icli); desenharInv(); });
   if (!k) return;
   document.querySelectorAll('[data-if]').forEach(el => el.oninput = () => { IF.itens[+el.dataset.i][el.dataset.if] = el.value; });
-  document.querySelectorAll('[data-est]').forEach(b => b.onclick = () => { const [n, e] = b.dataset.est.split(':'); IF.itens[+n].estado = e; IF.itens[+n].falta = false; const y = window.scrollY; desenharInv(); window.scrollTo(0, y); });
   document.querySelectorAll('[data-rmi]').forEach(b => b.onclick = () => { const n = +b.dataset.rmi; if (!confirm('Tirar "' + (IF.itens[n].material || 'este item') + '" da lista?')) return; IF.itens.splice(n, 1); const y = window.scrollY; desenharInv(); window.scrollTo(0, y); });
-  $('#maisItem').onclick = () => { IF.itens.push({ material: '', qtd: '', unidade: 'un.', estado: '', obs: '' }); const y = window.scrollY; desenharInv(); window.scrollTo(0, y); const l = document.querySelectorAll('[data-if="material"]'); l[l.length - 1].focus(); };
+  $('#maisItem').onclick = () => { IF.itens.push({ material: '', unidade: 'un.', cota: null, tem: '', pedir: '', obs: '' }); const y = window.scrollY; desenharInv(); window.scrollTo(0, y); const l = document.querySelectorAll('[data-if="material"]'); l[l.length - 1].focus(); };
   $('#invQuem').oninput = e => { IF.quem = e.target.value; LS.set('responsavel', e.target.value.trim()); };
   $('#enviarInv').onclick = async () => {
     const b = $('#enviarInv'), m = $('#invMsg');
     const itens = IF.itens.filter(i => i.material.trim());
-    IF.itens.forEach(i => i.falta = !!i.material.trim() && (i.qtd === '' || !i.estado));
+    IF.itens.forEach(i => i.falta = !!i.material.trim() && (String(i.tem).trim() === '' || String(i.pedir).trim() === ''));
     const faltam = IF.itens.filter(i => i.falta);
     if (!IF.quem.trim()) return desenharInv('Informe seu nome.');
     if (!itens.length) return desenharInv('Inclua pelo menos um material.');
-    if (faltam.length) { desenharInv('Falta quantidade ou estado em ' + faltam.length + ' item(ns), marcados em vermelho: ' + faltam.map(i => i.material).join(', ') + '.'); const f = document.querySelector('.inv.falta'); if (f) f.scrollIntoView({ block: 'center' }); return; }
+    if (faltam.length) { desenharInv('Falta dizer quanto tem (ou quanto precisa) em ' + faltam.length + ' item(ns), marcados em vermelho: ' + faltam.map(i => i.material).join(', ') + '.'); const f = document.querySelector('.inv.falta'); if (f) f.scrollIntoView({ block: 'center' }); return; }
     b.disabled = true; m.className = 'msg'; m.textContent = 'Enviando…';
     try {
-      const r = await call('salvarInventario', { pin: LS.get('pin'), cliente: k, quem: IF.quem.trim(), itens: itens.map(i => ({ material: i.material.trim(), qtd: i.qtd, unidade: i.unidade, estado: i.estado, obs: i.obs })) });
+      const r = await call('salvarInventario', { pin: LS.get('pin'), cliente: k, quem: IF.quem.trim(), itens: itens.map(i => ({ material: i.material.trim(), unidade: i.unidade, cota: i.cota, tem: i.tem, pedir: i.pedir, obs: i.obs })) });
       INV.locais[k].atual = { enviado: r.enviado, quem: IF.quem.trim(), itens: itens.map(i => ({ ...i })), link: r.link };
       IF.origem = 'atual'; marcarInv();
       desenharInv(r.aviso || 'Inventário enviado. Obrigado!', !r.aviso);

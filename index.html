@@ -260,7 +260,7 @@ function aplicarPerfil(r, pin) {
 }
 function sair(motivo) { // limpa PIN e seleções; rascunho e fila de envio ficam (a fila guarda o PIN com que foi feita)
   CACHE.limpar(); LS.del('pin'); SELECOES.forEach(k => LS.del(k)); LS.del('responsavel');
-  PERM = []; PERMM = []; GESTOR = ''; NOME = ''; GERAL = false; DUV = null; NDUV = ''; INV = null; NINV = ''; PED = null; CR = null; PMES = '';
+  PERM = []; PERMM = []; GESTOR = ''; NOME = ''; GERAL = false; DUV = null; NDUV = ''; INV = null; NINV = ''; PED = null; DOC = null; DCLI = ''; CR = null; PMES = '';
   faixa(); telaPin(motivo);
 }
 function telaPin(erro) {
@@ -818,6 +818,7 @@ function ligarAbas() {
     const k = x.dataset.aba;
     if (k === 'painel') telaPainel();
     else if (k === 'inventario' && LS.get('sub_mat') === 'pedido') telaPedido();
+    else if (k === 'inventario' && LS.get('sub_mat') === 'docs') telaDocs();
     else if (k === 'crono') telaCrono();
     else if (k === 'duvidas') telaDuvidas();
     else if (k === 'wa') telaWa();
@@ -1057,12 +1058,14 @@ function desenharInv(msg, ok) {
 let PED = null, PF = null; // pedidos por contrato e o formulário aberto
 const ST_PED = { rascunho: '✎ RASCUNHO', enviado: '➤ ENVIADO', aprovado: '✓ APROVADO', entregue: '📦 ENTREGUE' };
 function subMat(ativa) {
-  return `<div class="seg" style="grid-template-columns:1fr 1fr;margin-bottom:12px">
-    <button class="chip ${ativa === 'estoque' ? 'on' : ''}" data-sub="estoque">Estoque (inventário)</button>
-    <button class="chip ${ativa === 'pedido' ? 'on' : ''}" data-sub="pedido">Pedido do mês</button></div>`;
+  return `<div class="seg" style="grid-template-columns:1fr 1fr 1fr;margin-bottom:12px">
+    <button class="chip ${ativa === 'estoque' ? 'on' : ''}" data-sub="estoque">Estoque</button>
+    <button class="chip ${ativa === 'pedido' ? 'on' : ''}" data-sub="pedido">Pedido do mês</button>
+    <button class="chip ${ativa === 'docs' ? 'on' : ''}" data-sub="docs">Documentação</button></div>`;
 }
 function ligarSubMat() {
-  document.querySelectorAll('[data-sub]').forEach(b => b.onclick = () => { LS.set('sub_mat', b.dataset.sub); b.dataset.sub === 'pedido' ? telaPedido(IF && IF.cliente) : telaInventario(PF && PF.cliente); });
+  document.querySelectorAll('[data-sub]').forEach(b => b.onclick = () => { LS.set('sub_mat', b.dataset.sub); const c = (IF && IF.cliente) || (PF && PF.cliente) || DCLI;
+    b.dataset.sub === 'pedido' ? telaPedido(c) : b.dataset.sub === 'docs' ? telaDocs(c) : telaInventario(c); });
 }
 const mesExt = m => MESES[+m.slice(5) - 1] + '/' + m.slice(0, 4);
 async function carregarPedidos() { try { PED = await call('pedidos', LS.get('pin')); CACHE.set('pedidos', PED); return PED; } catch (e) { return (PED = PED || CACHE.get('pedidos')); } }
@@ -1320,6 +1323,79 @@ async function iniciar() {
   if (r.erro) return /PIN/.test(r.erro) ? sair('O PIN deste celular mudou. Digite o novo PIN.') : ($('#app').innerHTML = `<div class="card msg erro">${esc(r.erro)}</div>`);
   CACHE.set('inicio', r);
   aplicarPerfil(r.perfil, pin); abrirApp();
+}
+// ---------- documentação: modelos originais (planilhas e PDF) e pedido de documentação ----------
+let DOC = null, DCLI = '', DPED = {}; // DPED: quantidades do pedido em montagem {k: qtd}
+const ST_PDOC = { enviado: '➤ ENVIADO', entregue: '📦 ENTREGUE', cancelado: '✗ CANCELADO' };
+async function telaDocs(k) {
+  $('#barra').classList.add('oculto'); faixa('Documentação do contrato'); window.scrollTo(0, 0); LS.set('sub_mat', 'docs');
+  if (!DOC) {
+    $('#app').innerHTML = abas('inventario') + subMat('docs') + esqueleto(3); ligarAbas(); ligarSubMat();
+    try { DOC = await call('documentos', LS.get('pin')); CACHE.set('documentos', DOC); }
+    catch (e) { DOC = CACHE.get('documentos'); if (!DOC) { $('#app').innerHTML = abas('inventario') + subMat('docs') + '<div class="card msg erro">Não consegui carregar a documentação. Verifique a internet.</div>'; ligarAbas(); ligarSubMat(); return; } }
+  }
+  const cli = k && DOC.locais[k] ? k : (DCLI && DOC.locais[DCLI] ? DCLI : (F && DOC.locais[F.cliente] ? F.cliente : (PERMM.length === 1 ? PERMM[0] : '')));
+  if (cli !== DCLI) DPED = {};
+  DCLI = cli; desenharDocs();
+}
+function desenharDocs(msg, ok) {
+  const k = DCLI, L = k ? DOC.locais[k] : null, tit = x => (DOC.catalogo.find(c => c.k === x) || {}).titulo || x;
+  const meus = L ? L.docs : [], outros = DOC.catalogo.map(c => c.k).filter(x => !meus.includes(x));
+  const linhaDoc = x => `<div class="item" style="display:flex;gap:8px;align-items:center"><div style="flex:1"><b>${esc(tit(x))}</b></div>
+      <button class="chip" style="white-space:nowrap" data-dabrir="${x}">Abrir</button></div>`;
+  const linhaPed = x => `<div class="ped-it ${+(DPED[x] || 0) > 0 ? '' : 'zero'}"><b>${esc(tit(x))}</b>
+      <div class="qtd"><button data-dmenos="${x}" aria-label="Diminuir">−</button><input type="number" inputmode="numeric" min="0" step="1" data-dq="${x}" value="${DPED[x] || ''}" placeholder="0" aria-label="Quantidade de folhas"><button data-dmais="${x}" aria-label="Aumentar">+</button><span class="un">folhas</span></div></div>`;
+  const hist = L ? L.pedidos.map(p => `<div class="item ${p.status === 'entregue' ? 'ok' : ''}"><span class="tag st-${p.status === 'enviado' ? 'enviado' : p.status === 'entregue' ? 'entregue' : 'rascunho'}">${ST_PDOC[p.status] || esc(p.status)}</span>
+      pedido por ${esc(p.quem)} em ${dm(p.criado.slice(0, 10))}
+      <div class="m">${p.itens.map(i => esc(i.qtd + ' × ' + i.titulo)).join('<br>')}${p.obs ? '<br><i>' + esc(p.obs) + '</i>' : ''}</div>
+      ${DOC.gestor && p.status === 'enviado' ? `<div class="acoes" style="margin-top:6px"><button class="btn" data-dst="${p.id}:entregue">Marcar entregue</button><button class="btn sec" data-dst="${p.id}:cancelar">Cancelar</button></div>` : ''}</div>`).join('') : '';
+  $('#app').innerHTML = `${abas('inventario')}${subMat('docs')}
+    <div class="card"><h2>Documentação</h2>
+      <div class="dica" style="margin-top:-4px">Os modelos abrem exatamente como foram feitos (planilha ou PDF), prontos para imprimir.</div>
+      ${PERMM.length > 1 ? `<label class="l req" style="margin-top:10px">Contrato</label><div class="seg">${PERMM.filter(c => DOC.locais[c]).map(c => `<button class="chip ${k === c ? 'on' : ''}" data-dcl="${c}">${esc(nomeCurto(c))}</button>`).join('')}</div>` : ''}
+      ${msg ? `<div class="msg ${ok ? 'ok' : 'erro'}" style="margin-top:8px">${esc(msg)}</div>` : ''}</div>
+    ${L ? `<div class="card"><h2>Documentos deste contrato</h2>${meus.map(linhaDoc).join('')}</div>
+    <div class="card"><h2>Pedido de documentação</h2>
+      <div class="dica" style="margin-top:-4px">Coloque quantas folhas impressas precisa de cada documento.</div>
+      ${meus.map(linhaPed).join('')}
+      <label class="l">Observação (opcional)</label><input type="text" id="docObs" placeholder="Ex.: precisa até sexta">
+      <label class="l req">Seu nome</label><input type="text" id="docQuem" value="${esc(NOME || GESTOR || '')}" placeholder="Quem está pedindo">
+      <button class="btn" style="margin-top:12px" id="enviarDoc">Enviar pedido de documentação</button></div>
+    ${hist ? `<div class="card"><h2>Pedidos de documentação</h2>${hist}</div>` : ''}
+    <div class="card"><h2>Outros documentos</h2>${outros.map(linhaDoc).join('')}</div>` : ''}`;
+  ligarAbas(); ligarSubMat();
+  document.querySelectorAll('[data-dcl]').forEach(b => b.onclick = () => telaDocs(b.dataset.dcl));
+  document.querySelectorAll('[data-dabrir]').forEach(b => b.onclick = () => abrirDoc(b.dataset.dabrir, b));
+  const qtd = (x, v) => { DPED[x] = Math.max(0, Math.round(+v || 0)); };
+  document.querySelectorAll('[data-dq]').forEach(i => i.oninput = () => { qtd(i.dataset.dq, i.value); i.closest('.ped-it').classList.toggle('zero', !DPED[i.dataset.dq]); });
+  document.querySelectorAll('[data-dmais],[data-dmenos]').forEach(b => b.onclick = () => {
+    const x = b.dataset.dmais || b.dataset.dmenos; qtd(x, (DPED[x] || 0) + (b.dataset.dmais ? 1 : -1));
+    const i = document.querySelector(`[data-dq="${x}"]`); i.value = DPED[x] || ''; i.closest('.ped-it').classList.toggle('zero', !DPED[x]);
+  });
+  const env = $('#enviarDoc'); if (env) env.onclick = async () => {
+    const itens = Object.keys(DPED).filter(x => DPED[x] > 0).map(x => ({ k: x, qtd: DPED[x] }));
+    if (!itens.length) return desenharDocs('Coloque a quantidade de pelo menos um documento.');
+    const quem = $('#docQuem').value.trim(); if (!quem) return desenharDocs('Informe seu nome.');
+    env.disabled = true; env.textContent = 'Enviando…';
+    try { await call('salvarPedidoDoc', { pin: LS.get('pin'), cliente: k, itens, obs: $('#docObs').value, quem }); DPED = {}; DOC = null; await telaDocs(k); desenharDocs('Pedido de documentação enviado.', true); }
+    catch (e) { env.disabled = false; env.textContent = 'Enviar pedido de documentação'; aviso('Não consegui enviar: ' + e.message); }
+  };
+  document.querySelectorAll('[data-dst]').forEach(b => b.onclick = async () => {
+    const [id, acao] = b.dataset.dst.split(':'); if (acao === 'cancelar' && !confirm('Cancelar este pedido de documentação?')) return;
+    b.disabled = true; b.textContent = 'Salvando…';
+    try { await call('statusPedidoDoc', { pin: LS.get('pin'), id, acao, quem: NOME || GESTOR }); DOC = null; telaDocs(k); }
+    catch (e) { b.disabled = false; aviso('Erro: ' + e.message); }
+  });
+}
+async function abrirDoc(x, botao) {
+  const txt = botao.textContent; botao.disabled = true; botao.textContent = 'Abrindo…';
+  try {
+    const r = await call('docArquivo', LS.get('pin'), x);
+    const bin = atob(r.base64), bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const url = URL.createObjectURL(new Blob([bytes], { type: r.tipo }));
+    const a = document.createElement('a'); a.href = url; a.download = r.nome; document.body.appendChild(a); a.click(); a.remove();
+    botao.textContent = '✓ Baixado'; setTimeout(() => { botao.textContent = txt; botao.disabled = false; URL.revokeObjectURL(url); }, 5000);
+  } catch (e) { botao.textContent = txt; botao.disabled = false; aviso('Não consegui abrir o documento: ' + e.message); }
 }
 // ---------- extras: PDF do mês e lembretes do dia ----------
 async function baixarPdf(k, mes, botao, ...chamada) {

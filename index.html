@@ -1114,6 +1114,7 @@ function desenharPedido(msg, ok) {
       <div class="dica" style="margin-top:-4px">No fim do mês, monte a lista de material para o mês seguinte: veja quanto tem em estoque e coloque quanto precisa pedir de cada item.</div>
       ${PERMM.length > 1 ? `<label class="l req" style="margin-top:10px">Contrato</label><div class="seg">${PERMM.map(c => `<button class="chip ${k === c ? 'on' : ''}" data-pcl="${c}">${esc(nomeCurto(c))}</button>`).join('')}</div>` : ''}
       ${PF ? `<div class="linha" style="margin-top:8px">Mês de referência: <b>${mesExt(PF.mes)}</b> · <span class="tag st-${PF.status === 'novo' ? 'rascunho' : PF.status}">${PF.status === 'novo' ? '✎ NOVO' : ST_PED[PF.status]}</span></div>
+        ${PED.gestor ? `<button class="btn sec" style="margin-top:8px" id="pdfTodos">🖨️ Folhas de entrega de ${mesExt(PF.mes)} – todos os contratos</button>` : ''}
         ${L.estoque ? `<div class="dica">Estoque de ${dm(L.estoque.enviado.slice(0, 10))} (${L.estoque.origem === 'entrega' ? 'depois de uma entrega' : 'inventário'}).</div>` : '<div class="dica">Ainda não há inventário deste contrato.</div>'}` : ''}</div>
     ${PF ? `<div class="card"><h2>Itens</h2>
       ${visiveis.map(([i, n]) => linhaItem(i, n)).join('')}
@@ -1124,7 +1125,8 @@ function desenharPedido(msg, ok) {
         <button class="btn" style="margin-top:12px" id="enviarPed">Enviar lista</button>
         <button class="btn sec" id="salvarPed">Salvar rascunho</button>`
       : `<label class="l">Lista para o WhatsApp</label><div class="lista-final" id="listaFinal">${esc(textoPedido(PF, k))}</div>
-        <div class="acoes"><button class="btn" id="copiar">Copiar</button><button class="btn sec" id="zap">WhatsApp</button><button class="btn sec" id="pdf">PDF</button></div>
+        <div class="acoes"><button class="btn" id="copiar">Copiar</button><button class="btn sec" id="zap">WhatsApp</button><button class="btn sec" id="pdf">🖨️ PDF</button></div>
+        <button class="btn sec" id="pdfEnt">🖨️ Folha de entrega para assinatura (PDF)</button>
         ${PF.status === 'enviado' ? `<button class="btn sec" id="editarPed">Corrigir o pedido</button>` : ''}
         ${PF.status === 'enviado' && PED.gestor ? `<button class="btn" style="margin-top:8px" data-pst-acao="aprovar">Aprovar pedido</button><button class="btn sec" data-pst-acao="devolver">Devolver para correção</button>` : ''}
         ${PF.status === 'aprovado' ? `<label class="l req">Seu nome</label><input type="text" id="pedQuem" value="${esc(PF.quem)}">
@@ -1135,6 +1137,8 @@ function desenharPedido(msg, ok) {
   ligarAbas(); ligarSubMat();
   document.querySelectorAll('[data-pcl]').forEach(b => b.onclick = () => { novoPedido(b.dataset.pcl); desenharPedido(); });
   if (!PF) return;
+  const pt = $('#pdfTodos'); if (pt) pt.onclick = () => baixarPdf('', '', pt, 'pdfEntrega', LS.get('pin'), [], PF.mes);
+  const pe = $('#pdfEnt'); if (pe) pe.onclick = () => baixarPdf('', '', pe, 'pdfEntrega', LS.get('pin'), [PF.id], '');
   const redesenhar = (m, o) => { const y = window.scrollY; desenharPedido(m, o); window.scrollTo(0, y); };
   document.querySelectorAll('[data-pf]').forEach(el => el.oninput = () => { const i = PF.itens[+el.dataset.i]; i[el.dataset.pf] = el.value; if (el.dataset.pf === 'qtd') $('#pi' + el.dataset.i).classList.toggle('zero', !(+el.value > 0)); });
   const passo = (n, d) => { const i = PF.itens[n]; i.qtd = String(Math.max(0, +((+i.qtd || 0) + d).toFixed(2))); document.querySelector(`[data-pf="qtd"][data-i="${n}"]`).value = i.qtd; $('#pi' + n).classList.toggle('zero', !(+i.qtd > 0)); };
@@ -1318,10 +1322,10 @@ async function iniciar() {
   aplicarPerfil(r.perfil, pin); abrirApp();
 }
 // ---------- extras: PDF do mês e lembretes do dia ----------
-async function baixarPdf(k, mes, botao) {
+async function baixarPdf(k, mes, botao, ...chamada) {
   const txt = botao.textContent; botao.disabled = true; botao.textContent = 'Gerando o PDF… (até 20 s)';
   try {
-    const r = await call('pdfMes', LS.get('pin'), k, mes);
+    const r = await call(...(chamada.length ? chamada : ['pdfMes', LS.get('pin'), k, mes]));
     const bin = atob(r.base64), bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
     const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
     const a = document.createElement('a'); a.href = url; a.download = r.nome; document.body.appendChild(a); a.click(); a.remove();

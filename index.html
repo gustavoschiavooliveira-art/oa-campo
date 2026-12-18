@@ -145,6 +145,9 @@
   .aviso-topo { position:fixed; left:50%; transform:translateX(-50%); bottom:84px; z-index:9; background:#1c2430; color:#fff; border-radius:10px; padding:10px 14px; font-size:14px; box-shadow:0 4px 16px rgba(0,0,0,.25); }
   .aviso-topo button { margin-left:8px; font:inherit; font-weight:700; color:#1c2430; background:#fff; border:0; border-radius:8px; padding:8px 12px; }
   #nav .in.seis button { font-size:10px; letter-spacing:-.3px; padding-left:0; padding-right:0; }
+  .chip.sug { font-size:12.5px; padding:5px 10px; min-height:34px; }
+  label.chk { display:flex; gap:8px; align-items:center; margin-top:12px; font-weight:600; }
+  .btn.sec { background:#fff; color:var(--azul); border:1.5px solid var(--azul); }
   .wa-fotos { display:grid; grid-template-columns:repeat(auto-fill,minmax(88px,1fr)); gap:6px; margin-top:8px; }
   .wa-ft { aspect-ratio:1; border:1px solid var(--borda); border-radius:8px; background:#eef1f5; padding:0; overflow:hidden; display:flex; align-items:center; justify-content:center; font-size:22px; }
   .wa-ft img { width:100%; height:100%; object-fit:cover; display:block; }
@@ -303,7 +306,7 @@ function render() {
       <div class="addbtns"><label>📷 Tirar foto<input type="file" accept="image/*" capture="environment" data-add="${tipo}"></label>
       <label>🖼️ Galeria<input type="file" accept="image/*" multiple data-add="${tipo}"></label></div></div>`;
   const abd = c && c.fotos === 'abd';
-  $('#app').innerHTML = `${abas('lancar')}${NOME ? `<div class="card" style="padding:10px 14px"><b>Olá, ${esc(NOME)}!</b> <span class="dica">Lance aqui as atividades do dia.</span></div>` : ''}
+  $('#app').innerHTML = `${abas('lancar')}<div class="card" style="padding:10px 14px"><a href="#" id="irRdo">← Voltar para o Relatório do dia (RDO)</a> <span class="dica">Aqui é o lançamento com fotos pelo app.</span></div>
   <div id="avisoRasc"></div><div id="avisoHoje"></div><div id="avisoInv"></div>
   <div class="card"><h2>Onde e quando</h2>
     <label class="l req">Cliente</label>
@@ -808,6 +811,7 @@ function abas(ativa) {
   $('#nav').classList.remove('oculto');
   return '';
 }
+document.addEventListener('click', e => { if (e.target && e.target.id === 'irRdo') { e.preventDefault(); telaRdo(F && F.cliente); } });
 function ligarAbas() {
   document.querySelectorAll('[data-aba]').forEach(x => x.onclick = () => {
     const k = x.dataset.aba;
@@ -817,6 +821,7 @@ function ligarAbas() {
     else if (k === 'duvidas') telaDuvidas();
     else if (k === 'wa') telaWa();
     else if (k === 'inventario') telaInventario();
+    else if (k === 'lancar') telaRdo();
     else { faixa(); if (!F) novoForm(false); render(); window.scrollTo(0, 0); }
   });
 }
@@ -1323,7 +1328,7 @@ async function baixarPdf(k, mes, botao) {
   } catch (e) { botao.textContent = txt; botao.disabled = false; aviso('Não consegui gerar o PDF: ' + e.message); }
 }
 let LEMB = null;
-async function carregarLembretes() { try { LEMB = await call('lembretes', LS.get('pin')); CACHE.set('lembretes', LEMB); } catch (e) { LEMB = LEMB || CACHE.get('lembretes'); } marcarHoje(); }
+async function carregarLembretes() { try { LEMB = await call('lembretes', LS.get('pin')); CACHE.set('lembretes', LEMB); } catch (e) { LEMB = LEMB || CACHE.get('lembretes'); } marcarHoje(); if ($('#gerarRdo') && !MEXEU && R) desenharRdo(); }
 function marcarHoje() {
   const el = $('#avisoHoje'); if (!el) return;
   const k = F && F.cliente, L = LEMB && k && LEMB[k];
@@ -1386,9 +1391,201 @@ function desenharWa() {
   }), { rootMargin: '200px' });
   document.querySelectorAll('[data-waft]').forEach(b => { obs.observe(b); b.onclick = () => window.open('https://drive.google.com/file/d/' + b.dataset.waft, '_blank', 'noopener'); });
 }
+// ---------- Relatório do dia (RDO): a equipe escolhe as atividades, o app gera o texto para o grupo e guarda como lançamento ----------
+let R = null;
+const CLIMAS = ['Tempo bom', 'Nublado', 'Chuva', 'Sol forte'];
+const SUGEST_ATIV = ['Limpeza manual dos vidros', 'Limpeza mecanizada (hidrojateamento)', 'Limpeza da estrutura', 'Inspeção', 'Manutenção'];
+function novoRdo(k, data) {
+  const ant = R;
+  R = { cliente: k, data: data || hoje(), responsavel: LS.get('responsavel') || NOME || '', clima: 'Tempo bom', frentes: [], ocorr: '',
+    temPedido: false, pedido: { quem: '', oque: '', status: 'Pendente' }, temProb: false, problema: { descricao: '', risco: '', acao: '' } };
+  if (ant && ant.cliente === k && ant.data === R.data) R = ant;
+}
+function rdoGuardar() { if (R) LS.set('rdo_rasc', JSON.stringify(R)); }
+function acessosDe(k) { const c = CFG.clientes[k]; return (c && c.acessos) || CFG.acessos; }
+function telaRdo(k) {
+  $('#barra').classList.add('oculto'); faixa('Relatório do dia (RDO)'); window.scrollTo(0, 0);
+  if (!R) { try { R = JSON.parse(LS.get('rdo_rasc') || 'null'); } catch (e) { R = null; } if (R && R.data !== hoje() && !R.frentes.length) R = null; }
+  const kk = k || (R && R.cliente) || LS.get('cliente') || (PERM.length === 1 ? PERM[0] : '');
+  if (!R || R.cliente !== kk) novoRdo(PERM.includes(kk) ? kk : '', R && R.data);
+  desenharRdo();
+}
+function desenharRdo(msgErro) {
+  const k = R.cliente, c = k && CFG.clientes[k];
+  const prog = (LEMB && LEMB[k] && R.data === hoje() ? LEMB[k].programado : []) || [];
+  const jaTem = l => R.frentes.some(f => normTxt(f.local) === normTxt(l));
+  const acs = k ? acessosDe(k) : [];
+  const frente = (f, i) => `<div class="card rdo-fr" data-fr="${i}">
+      <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">${i + 1}ª frente de serviço</h2><button class="chip" data-rmfr="${i}" aria-label="Tirar esta frente">✕ tirar</button></div>
+      <label class="l req">Local</label><input type="text" data-k="local" value="${esc(f.local)}">
+      ${/\{n\}/.test(f.local) ? `<div class="dica">Troque {n} pelo número do módulo (ex.: Asa 13 Oeste).</div>` : ''}
+      <label class="l req">Atividade realizada</label>
+      <textarea data-k="atividade" rows="2" placeholder="${esc((c && c.exemplo) || 'Ex.: limpeza manual dos vidros verticais')}">${esc(f.atividade)}</textarea>
+      <div class="chips" style="margin-top:6px">${SUGEST_ATIV.map(a => `<button class="chip sug" data-sug="${esc(a)}">${esc(a)}</button>`).join('')}</div>
+      <label class="l req">Equipe ou recurso (acesso)</label>
+      <div class="chips">${acs.map(a => `<button class="chip ${f.acesso === a ? 'on' : ''}" data-ac="${esc(a)}">${esc(a.replace(/ \(.*\)$/, ''))}</button>`).join('')}</div>
+      <label class="l req">Situação</label>
+      <div class="seg">${STATUS_RDO.map(x => `<button class="chip ${f.status === x ? 'on' : ''}" data-stt="${x}">${x}</button>`).join('')}</div>
+      <label class="l">Observação (opcional)</label><input type="text" data-k="obs" value="${esc(f.obs || '')}" placeholder="Ex.: falta terminar o lado norte">
+    </div>`;
+  $('#app').innerHTML = `${abas('lancar')}
+  <div class="card"><h2>Relatório do dia (RDO)</h2>
+    <div class="dica" style="margin-top:-4px">Marque o que foi feito e toque em <b>Gerar texto</b>: o app monta o relatório para colar no grupo do WhatsApp e já guarda como lançamento. As fotos continuam indo pelo grupo.</div>
+    ${PERM.length > 1 ? `<label class="l req">Contrato</label><div class="seg">${PERM.map(x => `<button class="chip ${k === x ? 'on' : ''}" data-rcli="${x}">${esc(nomeCurto(x))}</button>`).join('')}</div>` : ''}
+    ${k ? `<label class="l req">Data</label><input type="date" id="rdata" value="${R.data}" max="${hoje()}" min="${somaDias(hoje(), -6)}">
+    <label class="l req">Seu nome</label>
+    ${(c.equipe || []).length ? `<div class="chips">${c.equipe.map(([n]) => `<button class="chip ${R.responsavel === n ? 'on' : ''}" data-rresp="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : ''}
+    <input type="text" id="rresp" style="margin-top:8px" value="${(c.equipe || []).some(([n]) => n === R.responsavel) ? '' : esc(R.responsavel)}" placeholder="${(c.equipe || []).length ? 'Outra pessoa (escrever o nome)' : 'Seu nome'}">
+    <label class="l">Condições climáticas</label>
+    <div class="chips">${CLIMAS.map(x => `<button class="chip ${R.clima === x ? 'on' : ''}" data-clima="${x}">${x}</button>`).join('')}</div>` : ''}
+  </div>
+  ${k ? `<div class="card"><h2>O que foi feito hoje?</h2>
+    ${prog.length ? `<label class="l">Programado no cronograma</label><div class="chips">${prog.map((p, i) => `<button class="chip ${jaTem(p.area) ? 'on' : ''}" data-prog="${i}">📅 ${esc(p.area)}${p.servico ? ` <span class="fn">${esc(p.servico)}</span>` : ''}</button>`).join('')}</div>` : ''}
+    <label class="l">Áreas do contrato (toque para incluir)</label>
+    <div class="chips">${c.areas.map(([a]) => `<button class="chip ${jaTem(a) ? 'on' : ''}" data-rarea="${esc(a)}">${esc(a.replace('{n}', 'nº'))}</button>`).join('')}</div>
+    <div style="display:flex;gap:8px;margin-top:8px"><input type="text" id="outraR" placeholder="Outra área (escrever)"><button class="chip" id="addOutra">+ incluir</button></div>
+  </div>
+  ${R.frentes.map(frente).join('')}
+  <div class="card"><h2>Ocorrências</h2>
+    <textarea id="rocorr" rows="2" placeholder="Sem intercorrências.">${esc(R.ocorr)}</textarea>
+    <label class="chk"><input type="checkbox" id="rtemPed" ${R.temPedido ? 'checked' : ''}> Teve pedido do cliente</label>
+    ${R.temPedido ? `<input type="text" id="pquem" value="${esc(R.pedido.quem)}" placeholder="Quem pediu"><textarea id="poque" rows="2" style="margin-top:6px" placeholder="O que pediu">${esc(R.pedido.oque)}</textarea>
+      <div class="chips" style="margin-top:6px">${['Executado', 'Em andamento', 'A confirmar', 'Pendente'].map(x => `<button class="chip ${R.pedido.status === x ? 'on' : ''}" data-pst2="${x}">${x}</button>`).join('')}</div>` : ''}
+    <label class="chk"><input type="checkbox" id="rtemProb" ${R.temProb ? 'checked' : ''}> Encontrou problema (infiltração, vidro trincado, peça solta…)</label>
+    ${R.temProb ? `<textarea id="prdesc" rows="2" placeholder="O que encontrou e onde">${esc(R.problema.descricao)}</textarea>
+      <div class="chips" style="margin-top:6px">${['Alto', 'Médio', 'Baixo'].map(x => `<button class="chip ${R.problema.risco === x ? 'on' : ''}" data-risco="${x}">Risco ${x.toLowerCase()}</button>`).join('')}</div>
+      <input type="text" id="pracao" style="margin-top:6px" value="${esc(R.problema.acao)}" placeholder="Ação adotada (ex.: área isolada, cliente avisado)">
+      <div class="dica">Mande a foto do problema no grupo.</div>` : ''}
+  </div>
+  <div class="msg erro" role="alert" id="rmsg">${msgErro ? esc(msgErro) : ''}</div>
+  <button class="btn" id="gerarRdo" style="margin:4px 0 12px">📝 Gerar texto do relatório</button>` : '<div class="card dica">Escolha o contrato.</div>'}
+  <div class="card" style="padding:10px 14px"><a href="#" id="irForm">📷 Lançar com fotos pelo app (modo antigo)</a></div>`;
+  ligarAbas(); ligarRdo();
+}
+const STATUS_RDO = ['Executado', 'Em andamento', 'Não executado'];
+function addFrente(local, atividade) {
+  const c = CFG.clientes[R.cliente], ar = c.areas.find(([a]) => normTxt(a) === normTxt(local));
+  const i = R.frentes.findIndex(f => normTxt(f.local) === normTxt(local));
+  if (i >= 0) { R.frentes.splice(i, 1); return; } // tocar de novo tira
+  const acs = acessosDe(R.cliente), padrao = ar && ar[1] && acs.includes(ar[1]) ? ar[1] : '';
+  R.frentes.push({ local: local, atividade: atividade || '', acesso: padrao, status: '', obs: '' });
+}
+function lerCamposRdo() {
+  const v = id => { const e = $('#' + id); return e ? e.value : null; };
+  if (v('rdata') !== null) R.data = v('rdata') || hoje();
+  if (v('rresp') !== null && v('rresp').trim()) R.responsavel = v('rresp').trim();
+  if (v('rocorr') !== null) R.ocorr = v('rocorr');
+  if (v('pquem') !== null) R.pedido.quem = v('pquem'); if (v('poque') !== null) R.pedido.oque = v('poque');
+  if (v('prdesc') !== null) R.problema.descricao = v('prdesc'); if (v('pracao') !== null) R.problema.acao = v('pracao');
+  document.querySelectorAll('[data-fr]').forEach(card => { const f = R.frentes[+card.dataset.fr]; if (!f) return; card.querySelectorAll('[data-k]').forEach(e => f[e.dataset.k] = e.value); });
+  rdoGuardar();
+}
+function ligarRdo() {
+  const de = (sel, fn) => document.querySelectorAll(sel).forEach(b => b.onclick = e => { e.preventDefault(); lerCamposRdo(); fn(b); rdoGuardar(); desenharRdo(); });
+  de('[data-rcli]', b => { LS.set('cliente', b.dataset.rcli); novoRdo(b.dataset.rcli, R.data); });
+  de('[data-rresp]', b => { R.responsavel = b.dataset.rresp; LS.set('responsavel', R.responsavel); });
+  de('[data-clima]', b => R.clima = b.dataset.clima);
+  de('[data-prog]', b => { const p = LEMB[R.cliente].programado[+b.dataset.prog]; addFrente(p.area, p.servico || ''); });
+  de('[data-rarea]', b => addFrente(b.dataset.rarea));
+  de('#addOutra', () => { const t = $('#outraR').value.trim(); if (t) addFrente(t); });
+  de('[data-rmfr]', b => R.frentes.splice(+b.dataset.rmfr, 1));
+  de('[data-pst2]', b => R.pedido.status = b.dataset.pst2);
+  de('[data-risco]', b => R.problema.risco = b.dataset.risco);
+  document.querySelectorAll('[data-fr]').forEach(card => {
+    const f = () => R.frentes[+card.dataset.fr];
+    card.querySelectorAll('[data-ac]').forEach(b => b.onclick = e => { e.preventDefault(); lerCamposRdo(); f().acesso = b.dataset.ac; rdoGuardar(); desenharRdo(); });
+    card.querySelectorAll('[data-stt]').forEach(b => b.onclick = e => { e.preventDefault(); lerCamposRdo(); f().status = b.dataset.stt; rdoGuardar(); desenharRdo(); });
+    card.querySelectorAll('[data-sug]').forEach(b => b.onclick = e => { e.preventDefault(); lerCamposRdo(); const t = b.dataset.sug; f().atividade = f().atividade.trim() ? f().atividade.trim().replace(/\.$/, '') + '; ' + t.toLowerCase() : t; rdoGuardar(); desenharRdo(); });
+  });
+  const ch = (id, fn) => { const e = $('#' + id); if (e) e.onchange = () => { lerCamposRdo(); fn(e); rdoGuardar(); desenharRdo(); }; };
+  ch('rtemPed', e => R.temPedido = e.checked); ch('rtemProb', e => R.temProb = e.checked);
+  ch('rdata', () => { });
+  document.querySelectorAll('#app input[type=text], #app textarea').forEach(e => e.addEventListener('input', () => { MEXEU = true; }));
+  document.querySelectorAll('#app input[type=text], #app textarea').forEach(e => e.addEventListener('blur', lerCamposRdo));
+  const g = $('#gerarRdo'); if (g) g.onclick = () => { lerCamposRdo(); gerarRdo(); };
+  const fm = $('#irForm'); if (fm) fm.onclick = e => { e.preventDefault(); faixa(); if (!F) novoForm(false); if (R.cliente) F.cliente = R.cliente; render(); window.scrollTo(0, 0); };
+}
+function validarRdo() {
+  if (!R.cliente) return 'Escolha o contrato.';
+  if (!String(R.responsavel || '').trim()) return 'Falta o seu nome.';
+  if (!R.frentes.length) return 'Toque nas áreas que foram feitas hoje.';
+  for (const [i, f] of R.frentes.entries()) {
+    const n = (i + 1) + 'ª frente';
+    if (!f.local.trim()) return n + ': falta o local.';
+    if (/\{n\}/.test(f.local)) return n + ': troque {n} pelo número do módulo.';
+    if (!f.atividade.trim()) return n + ' (' + f.local + '): falta a atividade realizada.';
+    if (!f.acesso) return n + ' (' + f.local + '): escolha o acesso.';
+    if (!f.status) return n + ' (' + f.local + '): escolha a situação.';
+  }
+  if (R.temPedido && !R.pedido.oque.trim()) return 'Escreva o que o cliente pediu (ou desmarque).';
+  if (R.temProb && (!R.problema.descricao.trim() || !R.problema.risco)) return 'Descreva o problema e escolha o risco (ou desmarque).';
+  return '';
+}
+const DIAS_SEM = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
+function textoRdo(r) {
+  const c = CFG.clientes[r.cliente], d = new Date(r.data + 'T12:00'), ponto = t => { t = String(t).trim(); return /[.!?]$/.test(t) ? t : t + '.'; };
+  const L = ['*RELATÓRIO DIÁRIO DE OBRA - RDO*', 'Data: ' + dm(r.data) + '/' + r.data.slice(0, 4) + ' - ' + DIAS_SEM[d.getDay()], 'Obra: ' + c.nome,
+    'Responsável: ' + r.responsavel.trim(), 'Condições Climáticas: ' + ponto(r.clima || 'Tempo bom')];
+  r.frentes.forEach((f, i) => {
+    L.push('', '*' + (i + 1) + 'ª FRENTE DE SERVIÇO*', 'Local: ' + f.local.trim(), 'Atividades Realizadas: ' + ponto(f.atividade.charAt(0).toUpperCase() + f.atividade.slice(1)),
+      'Acesso: ' + f.acesso.replace(/ \(.*\)$/, ''), 'Status: ' + f.status);
+    if (String(f.obs || '').trim()) L.push('Obs.: ' + ponto(f.obs));
+  });
+  L.push('', 'Ocorrências: ' + ponto(r.ocorr.trim() || 'Sem intercorrências'));
+  if (r.temPedido) L.push('Solicitação do cliente: ' + ponto((r.pedido.quem.trim() ? r.pedido.quem.trim() + ' – ' : '') + r.pedido.oque.trim()) + ' Status: ' + r.pedido.status + '.');
+  if (r.temProb) L.push('Problema encontrado: ' + ponto(r.problema.descricao) + ' Risco ' + r.problema.risco.toLowerCase() + '.' + (r.problema.acao.trim() ? ' Ação: ' + ponto(r.problema.acao) : ''));
+  return L.join('\n');
+}
+function payloadRdo(r, pin) {
+  return { pin, cliente: r.cliente, data: r.data, responsavel: r.responsavel.trim(), clima: r.clima, ocorrencias: r.ocorr.trim() || 'Sem intercorrências.',
+    frentes: r.frentes.map(f => ({ local: f.local.trim(), atividade: f.atividade.trim(), acesso: f.acesso, status: f.status, obs: (f.obs || '').trim() })),
+    pedido: r.temPedido ? { quem: r.pedido.quem.trim(), oque: r.pedido.oque.trim(), status: r.pedido.status } : null,
+    problema: r.temProb ? { descricao: r.problema.descricao.trim(), risco: r.problema.risco, acao: r.problema.acao.trim() } : null,
+    substitui: JSON.parse(LS.get('rdo_ids_' + r.cliente + '_' + r.data) || '[]') };
+}
+async function salvarRdoServ(p) {
+  const res = await call('salvarRdo', p);
+  LS.set('rdo_ids_' + p.cliente + '_' + p.data, JSON.stringify(res.ids));
+  guardarMeu(res.ids[0], { cliente: p.cliente, data: p.data });
+  res.ids.slice(1).forEach(id => guardarMeu(id, { cliente: p.cliente, data: p.data }));
+  return res;
+}
+async function esvaziarFilaRdo() {
+  let fila = JSON.parse(LS.get('rdo_fila') || '[]'); if (!fila.length || !navigator.onLine) return;
+  while (fila.length) { try { await salvarRdoServ(fila[0]); fila.shift(); LS.set('rdo_fila', JSON.stringify(fila)); } catch (e) { break; } }
+}
+window.addEventListener('online', esvaziarFilaRdo); setInterval(esvaziarFilaRdo, 60000);
+async function gerarRdo() {
+  const erro = validarRdo(); if (erro) return desenharRdo(erro);
+  const txt = textoRdo(R), p = payloadRdo(R, LS.get('pin'));
+  LS.set('responsavel', R.responsavel.trim());
+  $('#app').innerHTML = `${abas('lancar')}<div class="card"><h2>Texto do relatório</h2>
+    <div id="rsalvo" class="dica">Guardando no app…</div>
+    <pre id="rtexto" style="white-space:pre-wrap;font-family:inherit;font-size:14px;background:#f6f8fb;border:1px solid var(--borda);border-radius:10px;padding:12px;margin:10px 0">${esc(txt)}</pre>
+    <button class="btn" id="rwa">📤 Enviar no grupo do WhatsApp</button>
+    <button class="btn sec" id="rcopiar" style="margin-top:8px">📋 Copiar texto</button>
+    <div class="dica" style="margin-top:8px">Depois de colar o texto no grupo, mande as fotos de antes, durante e depois de cada frente, com a legenda do local.</div>
+    <button class="btn sec" id="rvoltar" style="margin-top:12px">✏️ Corrigir e gerar de novo</button></div>`;
+  ligarAbas();
+  $('#rcopiar').onclick = async () => { try { await navigator.clipboard.writeText(txt); aviso('Texto copiado. Agora cole no grupo.'); } catch (e) { const r = document.createRange(); r.selectNodeContents($('#rtexto')); getSelection().removeAllRanges(); getSelection().addRange(r); document.execCommand('copy'); aviso('Texto copiado.'); } };
+  $('#rwa').onclick = async () => {
+    if (navigator.share) { try { await navigator.share({ text: txt }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+    window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank', 'noopener');
+  };
+  $('#rvoltar').onclick = () => desenharRdo();
+  try {
+    await salvarRdoServ(p);
+    $('#rsalvo').innerHTML = '✅ Guardado no app como lançamento de ' + dm(R.data) + '. Se corrigir e gerar de novo, o anterior é trocado (não duplica).';
+    LS.del('rdo_rasc');
+  } catch (e) {
+    if (/PIN|acesso|inválid|Falta|Frente/.test(e.message)) { $('#rsalvo').innerHTML = '<span style="color:var(--verm)">Não guardou: ' + esc(e.message) + '</span>'; return; }
+    const fila = JSON.parse(LS.get('rdo_fila') || '[]'); fila.push(p); LS.set('rdo_fila', JSON.stringify(fila));
+    $('#rsalvo').innerHTML = '📶 Sem internet agora: o texto está pronto para enviar e o app guarda o lançamento sozinho quando a internet voltar.';
+  }
+}
 function abrirApp() {
   novoForm(false);
-  GESTOR ? telaPainel() : render();
+  GESTOR ? telaPainel() : telaRdo();
   // em segundo plano, um de cada vez (para não disputar a internet fraca com a tela aberta)
   setTimeout(async () => { await carregarLembretes(); await carregarDuvidas(); await carregarInventario(); await carregarFila(); esvaziarFila(); if (PERM.length) carregarPedidos(); }, 300);
 }

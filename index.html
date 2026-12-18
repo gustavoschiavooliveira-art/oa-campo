@@ -229,7 +229,8 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '
 const hoje = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
 
 let CFG = null;
-let PERM = []; // locais que o PIN deste celular libera
+let PERM = []; // locais que o PIN deste celular libera (contratos com relatório)
+let PERMM = []; // locais da aba Material: os de cima + os contratos só de material (Edisen Senado, Ventura Corporate), só para gestor
 let GESTOR = ''; // nome do gestor, se o PIN for de gestor de contrato
 let GERAL = false; // PIN geral: lança e responde em todos os locais, sem painel nem aprovação
 let NOME = ''; // nome de quem tem PIN pessoal (gestor ou Graziella)
@@ -254,12 +255,12 @@ function novoForm(manter) {
 const APARELHO = LS.get('aparelho') || (() => { const a = Math.random().toString(36).slice(2) + Date.now().toString(36); LS.set('aparelho', a); return a; })();
 const SELECOES = ['cliente', 'painel_cli', 'cr_cli', 'sub_mat', 'ped_cli', 'inv_cli', 'wa_cli'];
 function aplicarPerfil(r, pin) {
-  PERM = r.locais; GESTOR = r.gestor; NOME = r.nome || ''; GERAL = !!r.geral;
+  PERMM = r.locais; PERM = r.locais.filter(k => !(CFG && CFG.clientes[k] || {}).so_material); GESTOR = r.gestor; NOME = r.nome || ''; GERAL = !!r.geral;
   LS.set('pin', pin); LS.set('pin_uso', String(Date.now())); LS.set('pin_expira', String(r.expira_dias || 30));
 }
 function sair(motivo) { // limpa PIN e seleções; rascunho e fila de envio ficam (a fila guarda o PIN com que foi feita)
   CACHE.limpar(); LS.del('pin'); SELECOES.forEach(k => LS.del(k)); LS.del('responsavel');
-  PERM = []; GESTOR = ''; NOME = ''; GERAL = false; DUV = null; NDUV = ''; INV = null; NINV = ''; PED = null; CR = null; PMES = '';
+  PERM = []; PERMM = []; GESTOR = ''; NOME = ''; GERAL = false; DUV = null; NDUV = ''; INV = null; NINV = ''; PED = null; CR = null; PMES = '';
   faixa(); telaPin(motivo);
 }
 function telaPin(erro) {
@@ -935,7 +936,7 @@ async function carregarInventario() {
 }
 function marcarInv() {
   if (!INV) return;
-  const falta = PERM.filter(k => INV.locais[k] && !INV.locais[k].atual);
+  const falta = PERMM.filter(k => INV.locais[k] && !INV.locais[k].atual);
   NINV = falta.length && !GESTOR && !ehGeral() ? String(falta.length) : '';
   const el = $('#ninv'); if (el) el.textContent = NINV;
   const av = $('#avisoInv'); if (!av) return;
@@ -964,7 +965,7 @@ async function telaInventario(k) {
     $('#app').innerHTML = abas('inventario') + esqueleto(3); ligarAbas();
     if (!await carregarInventario()) { $('#app').innerHTML = abas('inventario') + '<div class="card msg erro">Não consegui carregar o inventário. Verifique a internet.</div>'; ligarAbas(); return; }
   }
-  const cli = k || (IF && IF.cliente) || (F && PERM.includes(F.cliente) ? F.cliente : '') || (PERM.length === 1 ? PERM[0] : '');
+  const cli = k || (IF && IF.cliente) || (F && PERM.includes(F.cliente) ? F.cliente : '') || (PERMM.length === 1 ? PERMM[0] : '');
   if (cli && (!IF || IF.cliente !== cli)) novoInv(cli);
   if (!cli) IF = null;
   desenharInv();
@@ -1005,7 +1006,7 @@ function desenharInv(msg, ok) {
   $('#app').innerHTML = `${abas('inventario')}${subMat('estoque')}
     <div class="card"><h2>Estoque – ${mesTxt}</h2>
       <div class="dica" style="margin-top:-4px">Conte o material consumível que <b>tem agora</b> no contrato e salve. Todo mês, até o dia ${INV.prazo.slice(8)}.</div>
-      ${PERM.length > 1 ? `<label class="l req" style="margin-top:10px">Contrato</label><div class="seg">${PERM.map(c => { const u = ultimoInv(c); return `<button class="chip ${k === c ? 'on' : ''}" data-icli="${c}">${esc(nomeCurto(c))}${INV.locais[c] && INV.locais[c].atual ? ' ✓' : ''}<br><span class="fn">${u ? 'últ. ' + dm(u.enviado.slice(0, 10)) : 'sem inventário'}</span></button>`; }).join('')}</div>` : ''}
+      ${PERMM.length > 1 ? `<label class="l req" style="margin-top:10px">Contrato</label><div class="seg">${PERMM.map(c => { const u = ultimoInv(c); return `<button class="chip ${k === c ? 'on' : ''}" data-icli="${c}">${esc(nomeCurto(c))}${INV.locais[c] && INV.locais[c].atual ? ' ✓' : ''}<br><span class="fn">${u ? 'últ. ' + dm(u.enviado.slice(0, 10)) : 'sem inventário'}</span></button>`; }).join('')}</div>` : ''}
       ${st}</div>
     ${k ? `<div class="card"><h2>Material</h2>
       ${IF.retomado ? `<div class="item"><span class="tag">✎ RASCUNHO</span>Continuando a contagem que não foi salva. <a href="#" id="descRascInv">Descartar e começar de novo</a></div>` : ''}
@@ -1089,7 +1090,7 @@ async function telaPedido(k) {
     $('#app').innerHTML = abas('inventario') + subMat('pedido') + esqueleto(3); ligarAbas(); ligarSubMat();
     if (!await carregarPedidos()) { $('#app').innerHTML = abas('inventario') + subMat('pedido') + '<div class="card msg erro">Não consegui carregar os pedidos. Verifique a internet.</div>'; ligarAbas(); ligarSubMat(); return; }
   }
-  const cli = k || (PF && PF.cliente) || (IF && IF.cliente) || (F && PERM.includes(F.cliente) ? F.cliente : '') || (PERM.length === 1 ? PERM[0] : '');
+  const cli = k || (PF && PF.cliente) || (IF && IF.cliente) || (F && PERM.includes(F.cliente) ? F.cliente : '') || (PERMM.length === 1 ? PERMM[0] : '');
   if (cli && PED.locais[cli] && (!PF || PF.cliente !== cli)) novoPedido(cli);
   if (!cli) PF = null;
   desenharPedido();
@@ -1111,7 +1112,7 @@ function desenharPedido(msg, ok) {
   $('#app').innerHTML = `${abas('inventario')}${subMat('pedido')}
     <div class="card"><h2>Pedido de material</h2>
       <div class="dica" style="margin-top:-4px">No fim do mês, monte a lista de material para o mês seguinte: veja quanto tem em estoque e coloque quanto precisa pedir de cada item.</div>
-      ${PERM.length > 1 ? `<label class="l req" style="margin-top:10px">Contrato</label><div class="seg">${PERM.map(c => `<button class="chip ${k === c ? 'on' : ''}" data-pcl="${c}">${esc(nomeCurto(c))}</button>`).join('')}</div>` : ''}
+      ${PERMM.length > 1 ? `<label class="l req" style="margin-top:10px">Contrato</label><div class="seg">${PERMM.map(c => `<button class="chip ${k === c ? 'on' : ''}" data-pcl="${c}">${esc(nomeCurto(c))}</button>`).join('')}</div>` : ''}
       ${PF ? `<div class="linha" style="margin-top:8px">Mês de referência: <b>${mesExt(PF.mes)}</b> · <span class="tag st-${PF.status === 'novo' ? 'rascunho' : PF.status}">${PF.status === 'novo' ? '✎ NOVO' : ST_PED[PF.status]}</span></div>
         ${L.estoque ? `<div class="dica">Estoque de ${dm(L.estoque.enviado.slice(0, 10))} (${L.estoque.origem === 'entrega' ? 'depois de uma entrega' : 'inventário'}).</div>` : '<div class="dica">Ainda não há inventário deste contrato.</div>'}` : ''}</div>
     ${PF ? `<div class="card"><h2>Itens</h2>
@@ -1288,7 +1289,7 @@ function desenharEdCrono(msg, ok) {
     catch (e) { m.className = 'msg erro'; m.textContent = 'Não salvou: ' + e.message; }
   };
 }
-function ehGeral() { return GERAL || PERM.length === Object.keys(CFG.clientes).length; }
+function ehGeral() { return GERAL || PERM.length === Object.keys(CFG.clientes).filter(k => !CFG.clientes[k].so_material).length; }
 
 // ---------- início ----------
 async function iniciar() {
@@ -1587,7 +1588,7 @@ function abrirApp() {
   novoForm(false);
   GESTOR ? telaPainel() : telaRdo();
   // em segundo plano, um de cada vez (para não disputar a internet fraca com a tela aberta)
-  setTimeout(async () => { await carregarLembretes(); await carregarDuvidas(); await carregarInventario(); await carregarFila(); esvaziarFila(); if (PERM.length) carregarPedidos(); }, 300);
+  setTimeout(async () => { await carregarLembretes(); await carregarDuvidas(); await carregarInventario(); await carregarFila(); esvaziarFila(); if (PERMM.length) carregarPedidos(); }, 300);
 }
 if ((window.google && google.script) || window.OA_API) iniciar();
 else { const s = document.createElement('script'); s.src = 'simulador_local.js'; s.onload = iniciar; document.head.appendChild(s); }
